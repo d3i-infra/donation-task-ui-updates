@@ -39,7 +39,9 @@ runtime in `packages/python` (Poetry).
   `pnpm test:py -- tests/test_ui_locale.py -q`
 - Typecheck: `pnpm typecheck:py` (Pyright); tests + typecheck together: `pnpm verify:py`
 - E2E (Playwright): `VITE_PLATFORM=<platform> pnpm test:e2e` — boots the dev server on
-  port 3000 itself; `VITE_PLATFORM` is required (`check-deps.sh` enforces it). The
+  port 3000 itself (`pnpm start:e2e`: `pnpm start` without file watchers, or reuses a
+  running `pnpm start` locally); runs in CI via `.github/workflows/e2e.yml`, one job per
+  platform. `VITE_PLATFORM` is required (`check-deps.sh` enforces it). The
   platform selects the spec set (`playwright.config.ts`):
   `VITE_PLATFORM=example` runs the default donation + localization suite,
   `VITE_PLATFORM=e2etest` runs the error-flow suite (the example platform plus a
@@ -47,4 +49,14 @@ runtime in `packages/python` (Poetry).
   upload suite (`tests/multifile.spec.ts`). Neither test platform is releasable —
   `release.sh` rejects both explicitly and excludes their modules/configs from the
   production wheel (ADR-0004).
+- E2E projects: every spec runs as `chromium` (task as the top-level page) and
+  `chromium-embedded` (task inside the mono stand-in `tests/harness/host.html`, served
+  cross-origin on port 3001 — participants always see the task in mono's iframe). Pick
+  one with `--project`. Specs locate elements via the `app` fixture
+  (`tests/support/app.ts`), never `page.getBy*` (ADR-0044).
+- Accessibility: axe scans (`tests/a11y*.spec.ts`, embedded project only) compare each
+  step to `tests/a11y-baseline/<step>.json`; regenerate with `A11Y_UPDATE_BASELINE=1`
+  after an intended change. Component a11y tests are `*.test.tsx` with jest-axe.
+  `pnpm harness` serves the stand-in for manual screen-reader testing
+  (`http://localhost:3001/?locale=nl`, app on :3000 via `pnpm start`).
 - Memory benchmarks: `scripts/benchmarks/` (see its README)

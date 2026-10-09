@@ -17,6 +17,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:debug": "playwright test --debug",
     "test:e2e:report": "playwright show-report",
+    "harness": "node tests/harness/server.mjs",
     "build:wheel": "cd packages/python && poetry build --format wheel",
     "build:install-wheel": "copyfiles -f packages/python/dist/*.whl packages/data-collector/public",
     "build:py": "pnpm run build:wheel && pnpm run build:install-wheel",
@@ -27,12 +28,14 @@
     "dev:feldspar": "./check-deps.sh && pnpm run --filter @eyra/feldspar dev",
     "dev:demo": "./check-deps.sh && pnpm run --filter @eyra/data-collector dev",
     "start": "./check-deps.sh && pnpm run build:py && pnpm run --filter @eyra/feldspar build && concurrently \"pnpm run start:py\" \"pnpm run dev:feldspar\" \"pnpm run dev:demo\"",
+    "start:e2e": "./check-deps.sh && pnpm run build:py && pnpm run --filter @eyra/feldspar build && pnpm run dev:demo",
     "clean": "pnpm run --recursive clean && rm -rf node_modules",
     "release": "bash release.sh",
     "generate-config": "bash scripts/gen_port_config.sh",
     "doctor": "bash scripts/doctor.sh"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
     "@playwright/test": "1.61.1",
     "@tailwindcss/postcss": "^4.2.4",
     "@types/node": "26.0.1",

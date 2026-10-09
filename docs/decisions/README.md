@@ -54,6 +54,7 @@ Load the ADR(s) whose filename matches the area you are touching.
 - [0014 — No real participant data in version control](./0014-no-real-participant-data-in-version-control.md)
 - [0015 — Mock the Pyodide js module in conftest before importing port](./0015-mock-the-pyodide-js-module-in-conftest-before-importing-port.md)
 - [0027 — ExtractorSpec canary tests for extractor integration](./0027-extractorspec-canary-tests-for-extractor-integration.md)
+- [0044 — E2E specs run standalone and embedded in a mono stand-in](./0044-e2e-specs-run-standalone-and-embedded-in-a-mono-stand-in.md)
 
 ### Data collector
 

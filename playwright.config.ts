@@ -11,7 +11,7 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
-export default defineConfig({
+export default defineConfig<{ embedded: boolean }>({
   testDir: './tests',
   /* Platform-keyed spec selection: the e2etest platform's fault-injection
    * spec and the default donation/localization specs never cross-run.
@@ -20,12 +20,15 @@ export default defineConfig({
    * to run ONLY that spec, so a future spec file added to tests/ doesn't
    * accidentally start running under VITE_PLATFORM=e2etest_multifile too. */
   testMatch: process.env.VITE_PLATFORM === 'e2etest_multifile' ? ['**/multifile.spec.ts'] : undefined,
+  /* Accessibility specs follow the same split: a11y.spec.ts and
+   * embedding.spec.ts walk the example flow, a11y-error-flow.spec.ts the
+   * e2etest error/retry pages. */
   testIgnore:
     process.env.VITE_PLATFORM === 'e2etest'
-      ? ['**/donation.spec.ts', '**/localization.spec.ts', '**/multifile.spec.ts']
+      ? ['**/donation.spec.ts', '**/localization.spec.ts', '**/multifile.spec.ts', '**/a11y.spec.ts', '**/embedding.spec.ts']
       : process.env.VITE_PLATFORM === 'e2etest_multifile'
       ? []
-      : ['**/error-flow.spec.ts', '**/multifile.spec.ts'],
+      : ['**/error-flow.spec.ts', '**/multifile.spec.ts', '**/a11y-error-flow.spec.ts'],
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
@@ -53,18 +56,38 @@ export default defineConfig({
   },
 
   /* Configure projects for major browsers */
+  /* `chromium` loads the task as the top-level page; `chromium-embedded`
+   * loads it inside the mono stand-in (tests/harness/host.html), cross-origin,
+   * the way participants see it. Specs use the `app` fixture from
+   * tests/support/app.ts so they run in both. Pick one with --project. */
   projects: [
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'chromium-embedded',
+      use: { ...devices['Desktop Chrome'], embedded: true },
     }
   ],
 
   /* Run your local dev server before starting the tests */
-  webServer: {
-    command: 'pnpm run start',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000,
-  },
+  webServer: [
+    {
+      /* start:e2e = `pnpm start` without its file watchers. The watchers
+       * rebuild feldspar and the wheel right after the server comes up; a page
+       * loaded mid-rebuild left Vite serving a half-written feldspar bundle
+       * (blank page, "does not provide an export named …") for the rest of
+       * the run. A running `pnpm start` is still reused locally. */
+      command: 'pnpm run start:e2e',
+      url: 'http://localhost:3000',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120 * 1000,
+    },
+    {
+      command: 'node tests/harness/server.mjs',
+      url: 'http://localhost:3001',
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });

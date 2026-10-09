@@ -58,8 +58,9 @@ export default [
   },
   {
     // Jest globals for the fork's test suite (upstream data-collector has no
-    // tests, so its config never needed these).
-    files: ['src/**/*.test.{ts,tsx}'],
+    // tests, so its config never needed these). src/test_support/ is
+    // test-only code (jest-axe setup, jest module stubs).
+    files: ['src/**/*.test.{ts,tsx}', 'src/test_support/**/*.ts'],
     languageOptions: {
       globals: globals.jest,
     },

@@ -1,0 +1,10 @@
+{
+  "app": [
+    "button-name",
+    "color-contrast",
+    "image-alt"
+  ],
+  "host": [
+    "frame-title"
+  ]
+}

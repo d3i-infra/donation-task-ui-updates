@@ -1,0 +1,91 @@
+<!doctype html>
+<!--
+  Mono stand-in: embeds the donation task in an iframe the way mono does, so
+  e2e and manual (screen-reader) testing see the participant's real setup.
+
+  Mirrors eyra/mono core/assets/js/feldspar_app.js (the FeldsparApp LiveView
+  hook) and its template markup `<iframe class="w-full outline-none">`:
+  - `resize` messages set the iframe height (the host page scrolls, not the frame)
+  - `app-loaded` and the legacy iframe `load` event set up a MessageChannel and
+    send `live-init` with the locale and port2
+  - CommandSystemDonate is acknowledged with DonateSuccess over the channel
+  Deliberately NOT added: an iframe `title`, a `sandbox` attribute, host
+  headings or landmarks — mono has none of these today, and a11y findings that
+  stem from the host should show up here, so they get fixed in mono.
+
+  Served from its own origin (tests/harness/server.mjs, port 3001) so the frame
+  is cross-origin, as in production.
+
+  Query parameters:
+    src     app URL (default http://localhost:3000/)
+    locale  passed in live-init and, for the dev server (which runs on
+            FakeBridge and ignores live-init), appended to src as ?locale=
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mono stand-in</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; }
+    .feldspar-tool iframe { width: 100%; border: 0; outline: none; display: block; }
+  </style>
+</head>
+<body>
+  <div class="feldspar-tool" id="feldspar-app">
+    <iframe class="w-full outline-none"></iframe>
+  </div>
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search)
+      const locale = params.get('locale') || 'en'
+      const src = new URL(params.get('src') || 'http://localhost:3000/')
+      if (params.has('locale') && !src.searchParams.has('locale')) {
+        src.searchParams.set('locale', locale)
+      }
+      document.documentElement.lang = locale
+
+      // Observable host state for tests: window.__harness
+      const harness = { appLoaded: 0, liveInits: 0, resizes: [], commands: [] }
+      window.__harness = harness
+
+      const iframe = document.querySelector('#feldspar-app iframe')
+      let channel = null
+
+      function setupChannel (fromEvent) {
+        // Same guard as mono: the legacy onload must not replace a channel
+        if (fromEvent === 'onload' && channel) return
+        channel = new MessageChannel()
+        channel.port1.onmessage = (e) => handleMessage(e.data)
+      }
+
+      function onAppLoaded (fromEvent) {
+        setupChannel(fromEvent)
+        if (fromEvent === 'app-loaded' && (!iframe || !iframe.contentWindow)) return
+        harness.liveInits += 1
+        iframe.contentWindow.postMessage({ action: 'live-init', locale }, '*', [channel.port2])
+      }
+
+      function handleMessage (data) {
+        harness.commands.push(data)
+        if (data && data.__type__ === 'CommandSystemDonate') {
+          channel.port1.postMessage({ __type__: 'DonateSuccess', key: data.key, status: 200 })
+        }
+      }
+
+      iframe.addEventListener('load', () => onAppLoaded('onload'))
+      window.addEventListener('message', (event) => {
+        if (event.source !== iframe.contentWindow) return
+        if (event.data.action === 'resize') {
+          harness.resizes.push(event.data.height)
+          iframe.setAttribute('style', `height:${event.data.height}px`)
+        } else if (event.data.action === 'app-loaded') {
+          harness.appLoaded += 1
+          onAppLoaded('app-loaded')
+        }
+      })
+      iframe.setAttribute('src', src.toString())
+    })()
+  </script>
+</body>
+</html>
