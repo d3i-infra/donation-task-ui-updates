@@ -42,7 +42,7 @@ from typing import Any, Callable, Iterator, TypedDict
 
 import pandas as pd
 
-from port.api.d3i_props import youtube_video_id
+from port.api.d3i_props import CONSENT_LAYOUTS, youtube_video_id
 from port.helpers.table_extractor import load_port_config
 from port.helpers.ui_locale import (
     DEFAULT_UI_LOCALE,
@@ -144,6 +144,9 @@ def available_platforms() -> list[str]:
             names.append(name[: -len("_config.json")])
     return sorted(names)
 
+
+#: Keys allowed in ``platform_info.consent_layout`` when it is a dict.
+_CONSENT_LAYOUT_FIELDS: tuple[str, ...] = ("default", "small_screen")
 
 #: Keys allowed in ``platform_info.explainer``.
 _EXPLAINER_FIELDS: tuple[str, ...] = ("title", "text", "video")
@@ -402,6 +405,30 @@ def validate(platform: str) -> tuple[list[str], list[str]]:
                 video = explainer.get("video")
                 if video is not None and (not isinstance(video, str) or youtube_video_id(video) is None):
                     errors.append("platform_info.explainer.video must be a YouTube video URL or null")
+
+        # 3e. Optional platform_info.consent_layout (ADR-0047): a layout name, or
+        # {"default": <name>, "small_screen": <name>}.
+        layout = platform_info.get("consent_layout")
+        if layout is not None:
+            allowed = ", ".join(CONSENT_LAYOUTS)
+            if isinstance(layout, str):
+                layout = {"default": layout}
+            if not isinstance(layout, dict):
+                errors.append("platform_info.consent_layout must be a layout name, a dict or null")
+            else:
+                unknown_keys = sorted(set(layout) - set(_CONSENT_LAYOUT_FIELDS))
+                if unknown_keys:
+                    errors.append(
+                        f"platform_info.consent_layout has unknown key(s) {unknown_keys}; "
+                        f"allowed: {', '.join(_CONSENT_LAYOUT_FIELDS)}"
+                    )
+                for key in _CONSENT_LAYOUT_FIELDS:
+                    name = layout.get(key)
+                    if name is not None and name not in CONSENT_LAYOUTS:
+                        errors.append(
+                            f"platform_info.consent_layout {key} {name!r} is not a known layout; "
+                            f"known: {allowed}"
+                        )
 
     tables: list[dict] = raw["tables"]
 

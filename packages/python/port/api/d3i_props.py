@@ -159,6 +159,37 @@ class ConsentExplainer:
         return dict
 
 
+#: Layouts the consent page can be shown in. Keep in step with
+#: ``CONSENT_LAYOUT_NAMES`` in
+#: packages/data-collector/src/components/consent_form_viz/layouts/layout_names.ts
+#: (test_consent_layouts_match_typescript.py pins the two lists together).
+CONSENT_LAYOUTS: tuple[str, ...] = ("single_page", "compact")
+
+#: The layout used when a platform configures none.
+DEFAULT_CONSENT_LAYOUT = "single_page"
+
+
+@dataclass
+class ConsentLayout:
+    """
+    How the consent page presents its tables (ADR-0047). Only the presentation
+    differs: every layout shows and donates the same tables.
+
+    Attributes:
+        default (str): Layout name from ``CONSENT_LAYOUTS``.
+        small_screen (Optional[str]): Layout for a frame narrower than 640 px;
+            None uses ``default`` there too.
+    """
+    default: str = DEFAULT_CONSENT_LAYOUT
+    small_screen: Optional[str] = None
+
+    def toDict(self):
+        dict = {"default": self.default}
+        if self.small_screen:
+            dict["smallScreen"] = self.small_screen
+        return dict
+
+
 @dataclass
 class PropsUIPromptConsentFormViz:
     """
@@ -171,12 +202,14 @@ class PropsUIPromptConsentFormViz:
         donate_question (Optional[Translatable]): Optional donation question.
         donate_button (Optional[Translatable]): Optional text for the donate button.
         explainer (Optional[ConsentExplainer]): Overrides for the foldable explanation of the donation process.
+        layout (Optional[ConsentLayout]): How the tables are presented; None shows the default layout.
     """
     tables: list[PropsUIPromptConsentFormTableViz]
     description: Optional[props.Translatable] = None
     donate_question: Optional[props.Translatable] = None
     donate_button: Optional[props.Translatable] = None
     explainer: Optional[ConsentExplainer] = None
+    layout: Optional[ConsentLayout] = None
 
     def translate_tables(self):
         """
@@ -205,6 +238,8 @@ class PropsUIPromptConsentFormViz:
         dict["donateButton"] = self.donate_button and self.donate_button.toDict()
         if self.explainer:
             dict["explainer"] = self.explainer.toDict()
+        if self.layout:
+            dict["layout"] = self.layout.toDict()
         return dict
 
 

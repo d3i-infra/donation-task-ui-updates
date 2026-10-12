@@ -571,3 +571,30 @@ def test_explainer_unknown_key_is_rejected(monkeypatch):
 def test_explainer_that_is_not_a_dict_is_rejected(monkeypatch):
     errors = _validate_with_explainer(monkeypatch, "How it works")
     assert "platform_info.explainer must be a dict or null" in errors
+
+
+def _validate_with_layout(monkeypatch, layout):
+    monkeypatch.setattr(
+        "port.helpers.port_config_validator.read_config",
+        lambda platform: {"platform_info": {"name": "example", "consent_layout": layout}, "tables": [_table()]},
+    )
+    errors, _ = validate("example")
+    return [e for e in errors if "consent_layout" in e]
+
+
+@pytest.mark.parametrize(
+    "layout", [None, "single_page", "compact", {"default": "compact"}, {"small_screen": "compact"}]
+)
+def test_known_consent_layouts_are_accepted(monkeypatch, layout):
+    assert _validate_with_layout(monkeypatch, layout) == []
+
+
+def test_unknown_consent_layout_is_rejected_naming_the_known_ones(monkeypatch):
+    errors = _validate_with_layout(monkeypatch, {"small_screen": "carousel"})
+    assert len(errors) == 1
+    assert "'carousel'" in errors[0] and "single_page" in errors[0] and "compact" in errors[0]
+
+
+def test_consent_layout_unknown_key_is_rejected(monkeypatch):
+    errors = _validate_with_layout(monkeypatch, {"mobile": "compact"})
+    assert any("unknown key(s) ['mobile']" in e for e in errors)

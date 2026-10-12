@@ -215,3 +215,14 @@ def test_review_data_prompt_carries_the_explainer_and_omits_it_when_unset():
 
     assert with_explainer["explainer"] == {"videoUrl": "https://youtu.be/dQw4w9WgXcQ"}
     assert "explainer" not in without_explainer
+
+
+def test_review_data_prompt_carries_the_layout():
+    import port.api.d3i_props as d3i_props
+    import port.api.props as props
+
+    prompt = ph.generate_review_data_prompt(
+        props.Translatable({"en": "Review"}), [], layout=d3i_props.ConsentLayout(default="compact")
+    ).toDict()
+
+    assert prompt["layout"] == {"default": "compact"}

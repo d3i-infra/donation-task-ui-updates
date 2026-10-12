@@ -51,6 +51,8 @@ export interface PropsUIPromptConsentFormViz {
   donateButton?: Text
   // Overrides for the foldable explanation of the donation process (explainer.tsx).
   explainer?: { title?: Text; text?: Text; videoUrl?: string }
+  // How the tables are presented (layouts/, ADR-0047); absent shows single_page.
+  layout?: { default?: string; smallScreen?: string }
   tables: PropsUIPromptConsentFormTableViz[]
 }
 

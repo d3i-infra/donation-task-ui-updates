@@ -166,3 +166,32 @@ def test_explainer_absent_or_empty_is_none(platform_info):
 
 def test_load_explainer_missing_config_is_none():
     assert load_explainer("no_such_platform") is None
+
+
+# --- consent-page layout ------------------------------------------------------
+
+from port.helpers.table_extractor import consent_layout_from_platform_info, load_consent_layout
+
+
+def test_consent_layout_name_applies_to_every_screen():
+    layout = consent_layout_from_platform_info({"consent_layout": "compact"})
+    assert layout is not None
+    assert layout.toDict() == {"default": "compact"}
+
+
+def test_consent_layout_with_a_small_screen_layout():
+    layout = consent_layout_from_platform_info({"consent_layout": {"small_screen": "compact"}})
+    assert layout is not None
+    assert layout.toDict() == {"default": "single_page", "smallScreen": "compact"}
+
+
+@pytest.mark.parametrize(
+    "platform_info",
+    [None, {}, {"consent_layout": None}, {"consent_layout": "carousel"}, {"consent_layout": {"default": 3}}],
+)
+def test_consent_layout_absent_or_unknown_is_none_so_the_default_shows(platform_info):
+    assert consent_layout_from_platform_info(platform_info) is None
+
+
+def test_load_consent_layout_missing_config_is_none():
+    assert load_consent_layout("no_such_platform") is None

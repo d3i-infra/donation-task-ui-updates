@@ -15,17 +15,18 @@ export default defineConfig({
   testDir: './tests',
   /* Platform-keyed spec selection: the e2etest platform's fault-injection
    * spec and the default donation/localization specs never cross-run.
-   * e2etest_multifile's PayloadFiles spec (tests/multifile.spec.ts) is kept
-   * off both of those, and off the default run too — testMatch narrows it
-   * to run ONLY that spec, so a future spec file added to tests/ doesn't
-   * accidentally start running under VITE_PLATFORM=e2etest_multifile too. */
-  testMatch: process.env.VITE_PLATFORM === 'e2etest_multifile' ? ['**/multifile.spec.ts'] : undefined,
+   * e2etest_multifile's specs (tests/multifile.spec.ts, and
+   * tests/layouts.spec.ts, which needs its two tables) are kept off both of
+   * those, and off the default run too — testMatch narrows it to run ONLY
+   * those specs, so a future spec file added to tests/ doesn't accidentally
+   * start running under VITE_PLATFORM=e2etest_multifile too. */
+  testMatch: process.env.VITE_PLATFORM === 'e2etest_multifile' ? ['**/multifile.spec.ts', '**/layouts.spec.ts'] : undefined,
   testIgnore:
     process.env.VITE_PLATFORM === 'e2etest'
-      ? ['**/donation.spec.ts', '**/localization.spec.ts', '**/multifile.spec.ts', '**/help.spec.ts', '**/explainer.spec.ts']
+      ? ['**/donation.spec.ts', '**/localization.spec.ts', '**/multifile.spec.ts', '**/help.spec.ts', '**/explainer.spec.ts', '**/layouts.spec.ts']
       : process.env.VITE_PLATFORM === 'e2etest_multifile'
       ? []
-      : ['**/error-flow.spec.ts', '**/multifile.spec.ts'],
+      : ['**/error-flow.spec.ts', '**/multifile.spec.ts', '**/layouts.spec.ts'],
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

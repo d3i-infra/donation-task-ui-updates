@@ -149,6 +149,21 @@ Every table and every visualization on the consent page has a help button ("What
 
 The `help` dictionaries are checked like the other texts: `en` is required. A blank line in the text starts a new paragraph.
 
+### Consent page layout
+
+By default the consent page shows every table on one page. A platform can choose another layout with `consent_layout` in its `Platform info::` block:
+
+- `"single_page"` (default): every table on one page, in config order.
+- `"compact"`: one table at a time, picked from a menu sorted alphabetically, with previous/next buttons. A note says that sharing covers all tables.
+
+Use one name for every screen size, or set a separate layout for small screens (a frame narrower than 640 px, checked when the consent page opens):
+
+```json
+"consent_layout": {"default": "single_page", "small_screen": "compact"}
+```
+
+Every layout shares the same tables: participants' deletions and the donated data are the same whichever layout they see. In a development build, add `?consent_layout=compact` to the URL to preview a layout.
+
 ### Explaining the donation process
 
 Above the tables, the consent page has a foldable "How does it work?" explanation, closed by default. Its default text explains that only the selected data is shared, that participants can remove items, and that nothing leaves their device until they choose to share. A platform can replace the button label and text, and add a YouTube video, with an `explainer` entry in the `Platform info::` block of its module docstring:

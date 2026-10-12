@@ -8,6 +8,14 @@ Earlier releases used sequential numbering (#1-#5) matching the upstream
 
 ### Added
 
+* **Consent-page layouts.** A platform picks how the consent page presents
+  its tables with `platform_info.consent_layout`: `single_page` (the default,
+  unchanged) or `compact` (one table at a time from an alphabetically sorted
+  menu, with previous/next), optionally with a different layout for frames
+  narrower than 640 px. Layouts only present the tables: deletions and the
+  donated data are the same in every layout (ADR-0047). The config validator
+  rejects unknown layout names, and a dev build previews a layout with
+  `?consent_layout=<name>`.
 * **Explanation of the donation process on the consent page.** A foldable
   "How does it work?" section above the tables, closed by default, with a
   default text in all five UI locales. A platform can replace its title and

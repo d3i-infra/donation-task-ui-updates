@@ -13,9 +13,10 @@ import {
 } from "./types"
 import { useCallback, useEffect, useRef, useState, ReactElement } from "react"
 import _ from "lodash"
-import { TableContainer } from "./table_container"
 import { parseTables } from "./parse_table"
 import { Explainer } from "./explainer"
+import { consentLayouts, devLayoutOverride, isSmallScreen } from "./layouts"
+import { pickLayoutName } from "./layouts/layout_names"
 
 type Props = PropsUIPromptConsentFormViz & ReactFactoryContext
 
@@ -23,6 +24,9 @@ export const ConsentFormViz = (props: Props): ReactElement => {
   const [tables, setTables] = useState<TableWithContext[]>(() => parseTables(props.tables, props.locale))
   const { locale, resolve } = props
   const { description } = prepareCopy(props)
+  // Chosen once, when the page opens (ADR-0047): rotating a phone afterwards
+  // keeps the layout the participant started with.
+  const [Layout] = useState(() => consentLayouts[pickLayoutName(devLayoutOverride() ?? props.layout, isSmallScreen())])
   // The state initializer above already parsed props.tables; only re-parse
   // when the host actually sends new tables (issue #122 double parse).
   const parsedTables = useRef(props.tables)
@@ -83,22 +87,22 @@ export const ConsentFormViz = (props: Props): ReactElement => {
         ))}
         <Explainer {...props.explainer} locale={locale} />
       </div>
-      <div className="flex flex-col gap-16 w-full">
-        <div className="grid gap-8 max-w-full">
-          {tables.map((table) => {
-            return (
-              <TableContainer key={table.id} id={table.id} table={table} updateTable={updateTable} locale={locale} />
-            )
-          })}
-        </div>
-        <DonateButtons
-          onDonate={handleDonate}
-          onCancel={handleCancel}
-          locale={locale}
-          donateQuestion={props.donateQuestion ?? defaultDonateQuestionLabel}
-          donateButton={props.donateButton ?? defaultDonateButtonLabel}
-        />
-      </div>
+      {/* The layout decides what to show; the tables, deletions and the
+          donation stay here, so every layout donates the same data. */}
+      <Layout
+        tables={tables}
+        updateTable={updateTable}
+        locale={locale}
+        donateButtons={
+          <DonateButtons
+            onDonate={handleDonate}
+            onCancel={handleCancel}
+            locale={locale}
+            donateQuestion={props.donateQuestion ?? defaultDonateQuestionLabel}
+            donateButton={props.donateButton ?? defaultDonateButtonLabel}
+          />
+        }
+      />
     </>
   )
 }

@@ -157,6 +157,7 @@ def generate_review_data_prompt(
     description: props.Translatable,
     table_list: list[d3i_props.PropsUIPromptConsentFormTableViz],
     explainer: d3i_props.ConsentExplainer | None = None,
+    layout: d3i_props.ConsentLayout | None = None,
 ) -> d3i_props.PropsUIPromptConsentFormViz:
     """
     Generates a data review form with a list of tables and a description, including default donate question and button.
@@ -168,6 +169,8 @@ def generate_review_data_prompt(
         description (props.Translatable): A translatable description text for the consent prompt.
         explainer (d3i_props.ConsentExplainer | None): Overrides for the foldable explanation of the
             donation process; None shows the front end's default.
+        layout (d3i_props.ConsentLayout | None): How the tables are presented; None shows the
+            default layout.
 
     Returns:
         props.PropsUIPromptConsentForm: A structured consent form object containing the provided table list, description,
@@ -199,6 +202,7 @@ def generate_review_data_prompt(
         donate_question=donate_question,
         donate_button=donate_button,
         explainer=explainer,
+        layout=layout,
     )
 
 

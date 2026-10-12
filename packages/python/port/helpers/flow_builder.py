@@ -19,7 +19,12 @@ import port.helpers.validate as validate
 import port.helpers.uploads as uploads
 from port.helpers.archive_set import ArchiveSet
 from port.helpers.donation_crypto import encrypt_payload
-from port.helpers.table_extractor import load_explainer, load_public_key_pem, load_reference_timezone
+from port.helpers.table_extractor import (
+    load_consent_layout,
+    load_explainer,
+    load_public_key_pem,
+    load_reference_timezone,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +70,8 @@ class FlowBuilder:
             (ADR-0020) — a downstream data contract, never to be changed casually.
         config_key:
             The ``configs/<config_key>_config.json`` lookup key for
-            ``load_public_key_pem``/``load_reference_timezone``/``load_explainer``. Defaults to
+            ``load_public_key_pem``/``load_reference_timezone``/``load_explainer``/
+            ``load_consent_layout``. Defaults to
             ``platform_name``, which is correct whenever the display name already
             matches the config filename (e.g. "Chrome" -> "chrome_config.json").
             Pass this separately when the display name does not (e.g. WhatsApp's
@@ -79,6 +85,7 @@ class FlowBuilder:
         self.public_key_pem: str | None = load_public_key_pem(lookup_key)
         self.display_timezone: str | None = load_reference_timezone(lookup_key)
         self.explainer = load_explainer(lookup_key)
+        self.consent_layout = load_consent_layout(lookup_key)
         self._initialize_ui_text()
 
     def _initialize_ui_text(self):
@@ -380,4 +387,5 @@ class FlowBuilder:
             description=self.UI_TEXT["review_data_description"],
             table_list=table_list,
             explainer=self.explainer,
+            layout=self.consent_layout,
         )

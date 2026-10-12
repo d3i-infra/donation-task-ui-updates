@@ -197,6 +197,46 @@ def explainer_from_platform_info(platform_info: Any) -> d3i_props.ConsentExplain
     return explainer if explainer.toDict() else None
 
 
+def consent_layout_from_platform_info(platform_info: Any) -> d3i_props.ConsentLayout | None:
+    """Build the consent-page layout from a config's ``platform_info.consent_layout``.
+
+    Either a layout name (used on every screen size) or
+    ``{"default": <name>, "small_screen": <name>}`` with both keys optional.
+    An unknown name is skipped so the default shows; ``port_config_validator``
+    reports it.
+    """
+    value = platform_info.get("consent_layout") if isinstance(platform_info, dict) else None
+    if isinstance(value, str):
+        value = {"default": value}
+    if not isinstance(value, dict):
+        return None
+
+    def known(name: Any) -> str | None:
+        return name if name in d3i_props.CONSENT_LAYOUTS else None
+
+    default, small_screen = known(value.get("default")), known(value.get("small_screen"))
+    if default is None and small_screen is None:
+        return None
+    return d3i_props.ConsentLayout(
+        default=default or d3i_props.DEFAULT_CONSENT_LAYOUT,
+        small_screen=small_screen,
+    )
+
+
+def load_consent_layout(platform: str) -> d3i_props.ConsentLayout | None:
+    """Return the consent-page layout from the platform config, or None for the default.
+
+    Same lifecycle as ``load_reference_timezone``; see ``consent_layout_from_platform_info``.
+    """
+    config_filename = f"{platform.lower()}_config.json"
+    ref = importlib.resources.files("port") / "configs" / config_filename
+    try:
+        raw = json.loads(ref.read_text(encoding="utf-8"))
+    except (FileNotFoundError, OSError):
+        return None
+    return consent_layout_from_platform_info(raw.get("platform_info"))
+
+
 def load_explainer(platform: str) -> d3i_props.ConsentExplainer | None:
     """Return the consent-page explainer overrides from the platform config, or None.
 
