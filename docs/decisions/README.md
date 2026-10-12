@@ -81,3 +81,4 @@ Load the ADR(s) whose filename matches the area you are touching.
 ### UI
 
 - [0046 — Anchor overlays to the component they explain, not the page](./0046-anchor-overlays-to-the-component-they-explain-not-the-page.md)
+- [0047 — Consent-page layouts present the tables, never own them](./0047-consent-page-layouts-present-the-tables-never-own-them.md)
