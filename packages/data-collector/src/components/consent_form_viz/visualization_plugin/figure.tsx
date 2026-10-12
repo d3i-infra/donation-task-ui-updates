@@ -9,6 +9,9 @@ import { zoomInIcon, zoomOutIcon } from './zoom_icons'
 import { z } from 'zod'
 import { Loader } from './ui/loader'
 import { resolveFlatText } from '../../../locale/text'
+import { useHelp, HELP_STACK, HELP_CONTENT } from '../help_overlay'
+import { HelpTitle } from '../help_title'
+import { defaultFigureHelp } from '../help_texts'
 
 const doubleTypes = ['wordcloud']
 type ShowStatus = 'hidden' | 'visible' | 'double'
@@ -99,6 +102,14 @@ export const FigureComponent = ({
   const canDouble = doubleTypes.includes(visualization.type)
   const { errorMsg, noDataMsg, unplottedMsg } = useMemo(() => prepareTexts(locale), [locale])
   const unplottedCount = visualizationData != null && 'unplotted' in visualizationData ? visualizationData.unplotted : 0
+  const title = resolveFlatText(visualization.title, locale)
+  const help = useHelp({
+    title,
+    text: visualization.help != null ? resolveFlatText(visualization.help, locale) : defaultFigureHelp(visualization.type, locale),
+    locale,
+    // A figure keeps its height; long help scrolls inside it.
+    fit: 'scroll'
+  })
 
   if (visualizationData == null && status === 'loading') {
     if (longLoading) return <Loader />
@@ -112,32 +123,35 @@ export const FigureComponent = ({
   if (showStatus === 'double') height = height * 2
 
   return (
-    <div className=' max-w overflow-hidden  bg-grey6 rounded-md border-[0.2rem] border-grey4'>
-      <div className='flex justify-between'>
-        <div className='font-bold p-3'>{resolveFlatText(visualization.title, locale)}</div>
-        <button onClick={toggleDouble} className={showStatus !== 'hidden' && canDouble ? 'text-primary' : 'hidden'}>
-          {showStatus === 'double' ? zoomOutIcon : zoomInIcon}
-        </button>
-      </div>
-      {unplottedCount > 0 && (
-        <div className='text-grey2 text-sm px-3'>{unplottedMsg.replace('{n}', unplottedCount.toLocaleString(locale))}</div>
-      )}
-      <div className='w-full overflow-auto'>
-        <div className='flex flex-col '>
-          <div
-            // ref={ref}
-            className='grid relative z-50 w-full pr-1  min-w-[250px]'
-            style={{ gridTemplateRows: String(height) + 'px' }}
-          >
-            <RenderVisualization
-              visualizationData={visualizationData}
-              fallbackMessage={noDataMsg}
-              loading={resizeLoading}
-              locale={locale}
-            />
+    <div className={`${HELP_STACK} max-w overflow-hidden  bg-grey6 rounded-md border-[0.2rem] border-grey4`}>
+      <div className={HELP_CONTENT} inert={help.open}>
+        <div className='flex justify-between'>
+          <HelpTitle title={title} button={help.button} className='font-bold p-3' />
+          <button onClick={toggleDouble} className={showStatus !== 'hidden' && canDouble ? 'text-primary' : 'hidden'}>
+            {showStatus === 'double' ? zoomOutIcon : zoomInIcon}
+          </button>
+        </div>
+        {unplottedCount > 0 && (
+          <div className='text-grey2 text-sm px-3'>{unplottedMsg.replace('{n}', unplottedCount.toLocaleString(locale))}</div>
+        )}
+        <div className='w-full overflow-auto'>
+          <div className='flex flex-col '>
+            <div
+              // ref={ref}
+              className='grid relative z-50 w-full pr-1  min-w-[250px]'
+              style={{ gridTemplateRows: String(height) + 'px' }}
+            >
+              <RenderVisualization
+                visualizationData={visualizationData}
+                fallbackMessage={noDataMsg}
+                loading={resizeLoading}
+                locale={locale}
+              />
+            </div>
           </div>
         </div>
       </div>
+      {help.panel}
     </div>
   )
 }

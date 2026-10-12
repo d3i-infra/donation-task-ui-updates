@@ -1,4 +1,4 @@
-import { zTable, zTableRow, isRowArray } from './types'
+import { zTable, zTableRow, isRowArray, zVisualizationType } from './types'
 
 function makeTable () {
   return {
@@ -73,5 +73,17 @@ describe('zTable', () => {
     for (const rows of cases) {
       expect(isRowArray(rows)).toBe(zTableRow.array().safeParse(rows).success)
     }
+  })
+})
+
+describe('zVisualizationType help', () => {
+  it('keeps a configured help text, so it can replace the default', () => {
+    const parsed = zVisualizationType.parse({
+      title: { en: 'Words' },
+      help: { en: 'About these words' },
+      type: 'wordcloud',
+      textColumn: 'col_a',
+    })
+    expect(parsed.help).toEqual({ en: 'About these words' })
   })
 })

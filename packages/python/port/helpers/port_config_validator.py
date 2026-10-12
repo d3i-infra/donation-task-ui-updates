@@ -17,8 +17,8 @@ Checks performed
 4. Per-table schema: required fields have correct types; optional fields have
    correct types when present.
 5. UI-content locale coverage: every participant-facing text bundle (a table's
-   ``title`` / ``description``, each ``headers`` column label, each
-   visualization ``title``) is a locale dict of strings that carries the
+   ``title`` / ``description`` / ``help``, each ``headers`` column label, each
+   visualization ``title`` / ``help``) is a locale dict of strings that carries the
    default UI locale.  See ``validate_ui_content``.
 6. Registry cross-check: every ``extractor`` value in ``tables`` exists as a
    key in the live ``EXTRACTOR_REGISTRY``.
@@ -78,10 +78,14 @@ _OPTIONAL_FIELDS: list[tuple[str, type]] = [
     ("variables", list),
     ("documentation", dict),
     ("date_columns", dict),
+    ("help", dict),
 ]
 
 # Table fields whose value is a single participant-facing text bundle.
-_UI_TEXT_FIELDS: tuple[str, ...] = ("title", "description")
+_UI_TEXT_FIELDS: tuple[str, ...] = ("title", "description", "help")
+
+# Visualization fields whose value is a single participant-facing text bundle.
+_VIZ_TEXT_FIELDS: tuple[str, ...] = ("title", "help")
 
 # How many example locations an aggregate warning names before it stops.
 _AGGREGATE_SAMPLE_LIMIT = 3
@@ -143,8 +147,8 @@ def _iter_ui_text_bundles(tables: list[Any]) -> Iterator[tuple[str, Any]]:
     """Yield ``(label, value)`` for every participant-facing text bundle in *tables*.
 
     A "text bundle" is what the researcher authors as ``{"en": ..., "nl": ...}``:
-    a table's ``title`` and ``description``, every ``headers`` column label, and
-    every visualization ``title``.  The value is yielded as-is — deciding whether
+    a table's ``title``, ``description`` and ``help``, every ``headers`` column
+    label, and every visualization ``title`` and ``help``.  The value is yielded as-is — deciding whether
     it is well-formed is the caller's job.
 
     ``platform_info`` is never visited: its ``languages`` list is DDP *export*
@@ -167,8 +171,11 @@ def _iter_ui_text_bundles(tables: list[Any]) -> Iterator[tuple[str, Any]]:
         visualizations = entry.get("visualizations")
         if isinstance(visualizations, list):
             for vi, viz in enumerate(visualizations):
-                if isinstance(viz, dict) and "title" in viz:
-                    yield f"{prefix}.visualizations[{vi}].title", viz["title"]
+                if not isinstance(viz, dict):
+                    continue
+                for field in _VIZ_TEXT_FIELDS:
+                    if field in viz:
+                        yield f"{prefix}.visualizations[{vi}].{field}", viz[field]
 
 
 def _aggregate(labels: list[str]) -> str:

@@ -26,6 +26,8 @@ export interface PropsUIPromptConsentFormTableViz {
   id: string
   title: Text
   description: Text
+  // Replaces the default help for tables (help_texts.ts).
+  help?: Text | null
   data_frame: string | PandasColumnsFrame
   visualizations: any
   headers?: Record<string, Text>
@@ -58,6 +60,7 @@ export interface Annotation {
 export interface TableContext {
   title: string
   description: string
+  help?: string
   deletedRowCount: number
   annotations: Annotation[]
   originalBody: PropsUITableBody

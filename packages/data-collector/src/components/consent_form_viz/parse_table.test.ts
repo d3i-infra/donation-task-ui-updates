@@ -124,3 +124,15 @@ describe('parseTable data_frame shape validation (ts-idiom-merged T18/B3)', () =
     expect(parseTable(table, 'en').head.cells).toEqual(['col_a'])
   })
 })
+
+describe('parseTable help', () => {
+  it('resolves a configured help text for the locale', () => {
+    const table = baseTable({ help: { translations: { en: 'About this table', nl: 'Over deze tabel' } } })
+    expect(parseTable(table, 'nl').help).toBe('Over deze tabel')
+  })
+
+  it('leaves help undefined when the platform sets none, so the default is shown', () => {
+    expect(parseTable(baseTable(), 'en').help).toBeUndefined()
+    expect(parseTable(baseTable({ help: null }), 'en').help).toBeUndefined()
+  })
+})

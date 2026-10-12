@@ -79,6 +79,8 @@ export type Table = z.infer<typeof zTable>
 export const zVisualizationProps = z.object({
   title: zTranslatable,
   height: z.number().optional(),
+  // Replaces the default help for this visualization type (help_texts.ts).
+  help: zTranslatable.optional(),
 })
 export type VisualizationProps = z.infer<typeof zVisualizationProps>
 

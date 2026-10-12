@@ -95,6 +95,8 @@ export function parseTable(tableData: PropsUIPromptConsentFormTableViz, locale: 
   const title = resolveText(tableData.title, locale)
   const description =
     tableData.description !== undefined ? resolveText(tableData.description, locale) : ""
+  // Absent → the default help for tables (help_texts.ts) is shown instead.
+  const help = tableData.help != null ? resolveText(tableData.help, locale) : undefined
   const deletedRowCount = 0
   const dataFrame = loadDataFrame(tableData.data_frame, id)
   const headCells = columnNames(dataFrame).map((column: string) => column)
@@ -147,6 +149,7 @@ export function parseTable(tableData: PropsUIPromptConsentFormTableViz, locale: 
     body,
     title,
     description,
+    help,
     deletedRowCount,
     annotations: [],
     originalBody: body,

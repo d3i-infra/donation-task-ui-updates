@@ -16,6 +16,7 @@ class PropsUIPromptConsentFormTableViz:
         title (Translatable): Title of the table.
         data_frame (pd.DataFrame | Dict[str, Dict[str, Any]]): Table to be shown can be a pandas DataFrame or a dictionary.
         description (Optional[Translatable]): Optional description of the table.
+        help (Optional[Translatable]): Optional help shown from the button next to the title; replaces the default help for tables.
         visualizations (Optional[list]): Optional visualizations to be shown.
         folded (Optional[bool]): Whether the table should be initially folded.
         delete_option (Optional[bool]): Whether to show a delete option for the table.
@@ -59,6 +60,7 @@ class PropsUIPromptConsentFormTableViz:
     title: props.Translatable
     data_frame: pd.DataFrame
     description: Optional[props.Translatable] = None
+    help: Optional[props.Translatable] = None
     visualizations: Optional[list] = None
     headers: Optional[dict[str, props.Translatable]] = None
     folded: Optional[bool] = False
@@ -86,6 +88,8 @@ class PropsUIPromptConsentFormTableViz:
         dict["title"] = self.title.toDict()
         dict["data_frame"] = self.translate_data_frame()
         dict["description"] = self.description.toDict() if self.description else None
+        if self.help:
+            dict["help"] = self.help.toDict()
         dict["visualizations"] = self.visualizations if self.visualizations else None
         if self.headers:
             dict["headers"] = {key: value.toDict() for key, value in self.headers.items()}

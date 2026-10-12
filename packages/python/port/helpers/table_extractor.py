@@ -41,13 +41,17 @@ class TableConfig:
         ``reader`` and ``errors`` parameters.
     visualizations:
         Optional list of visualization descriptors passed directly to
-        ``PropsUIPromptConsentFormTableViz``.
+        ``PropsUIPromptConsentFormTableViz``. Each may carry a ``help``
+        locale dict that replaces the default help for its type.
     variables:
         Optional list of column names to include in the extracted DataFrame.
         ``None`` (default) keeps all columns produced by the extractor.
         Column names not present in the DataFrame are silently ignored.
     date_columns:
         Per date column, the encoding spec the front end interprets (ADR-0043).
+    help:
+        Optional help shown from the button next to the table title, as a
+        ``props.Translatable``. ``None`` shows the default help for tables.
     """
 
     id: str
@@ -59,6 +63,7 @@ class TableConfig:
     visualizations: list[dict[str, Any]] = field(default_factory=list)
     variables: list[str] | None = None
     date_columns: dict[str, dict[str, Any]] = field(default_factory=dict)
+    help: props.Translatable | None = None
 
 
 def _build_config(
@@ -101,6 +106,7 @@ def _build_config(
             visualizations=entry.get("visualizations", []),
             variables=entry.get("variables", None),
             date_columns=entry.get("date_columns", {}),
+            help=props.Translatable(entry["help"]) if entry.get("help") else None,
         ))
     return configs
 
@@ -199,6 +205,7 @@ def run_extraction(reader, errors: Counter, config: list[TableConfig]) -> Extrac
             headers=table_cfg.headers,
             visualizations=table_cfg.visualizations if table_cfg.visualizations else None,
             date_columns=table_cfg.date_columns or None,
+            help=table_cfg.help,
         )
         tables.append(table)
 

@@ -101,6 +101,35 @@ def test_visualization_titles_are_checked_too():
     assert "visualizations" in errors[0]
 
 
+def test_table_help_is_checked_too():
+    tables = [_table(help={"nl": "Alleen Nederlands"})]
+
+    errors, _ = validate_ui_content(tables)
+
+    assert len(errors) == 1
+    assert "help" in errors[0]
+
+
+def test_visualization_help_is_checked_too():
+    tables = [
+        _table(
+            visualizations=[
+                {
+                    "title": {"en": "Words"},
+                    "help": "Plain string",
+                    "type": "wordcloud",
+                    "textColumn": "col_a",
+                }
+            ]
+        )
+    ]
+
+    errors, _ = validate_ui_content(tables)
+
+    assert len(errors) == 1
+    assert "visualizations[0].help" in errors[0]
+
+
 # --- seed case 3: empty translation is deliberate ----------------------------
 
 

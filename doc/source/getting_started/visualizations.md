@@ -122,6 +122,32 @@ Every visualization requires:
 - **`title`**: Translation dictionary — `{"en": "...", "nl": "..."}`.
 - **`type`**: `"bar"`, `"line"`, `"area"`, or `"wordcloud"`.
 - **`height`** *(optional)*: Chart height in pixels.
+- **`help`** *(optional)*: Translation dictionary shown from the help button next to the title. Without it, participants see a default explanation for the visualization type.
+
+### Help texts
+
+Every table and every visualization on the consent page has a help button ("What am I looking at?") next to its title. It opens a short explanation over that table or figure. By default the explanation is generic for the kind of component; set `"help"` to replace it with wording for your platform:
+
+```json
+{
+  "id": "myplatform_my_data",
+  "title": {"en": "My data", "nl": "Mijn data"},
+  "description": {"en": "...", "nl": "..."},
+  "help": {
+    "en": "Each row is one video you watched. ...",
+    "nl": "Elke rij is een video die je hebt bekeken. ..."
+  },
+  "visualizations": [
+    {
+      "title": {"en": "Views over time", "nl": "Weergaven over tijd"},
+      "help": {"en": "...", "nl": "..."},
+      "type": "area"
+    }
+  ]
+}
+```
+
+The `help` dictionaries are checked like the other texts: `en` is required. A blank line in the text starts a new paragraph.
 
 ### Chart visualization (`"bar"`, `"line"`, `"area"`)
 

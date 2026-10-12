@@ -8,6 +8,14 @@ Earlier releases used sequential numbering (#1-#5) matching the upstream
 
 ### Added
 
+* **Help on the consent page.** Each table and figure has a "What am I
+  looking at?" button next to its title that opens a short explanation over
+  that component, never over the page, so it stays in view inside the host's
+  iframe (ADR-0046). It is keyboard and screen-reader operable: focus moves
+  into the panel, the component underneath is inert, and Escape returns focus
+  to the button. Defaults explain tables, charts and word clouds in all five
+  UI locales; a platform overrides them with an optional `help` text on a
+  table config or a visualization (checked by the config validator).
 * **Five supported UI locales: `en`, `nl`, `de`, `it`, `es`** (default and
   fallback `en`). `de`, `it`, and `es` are **provisional** —
   machine-translated and *not* yet reviewed by a native speaker — and are

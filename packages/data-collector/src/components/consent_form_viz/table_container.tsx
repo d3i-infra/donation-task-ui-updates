@@ -1,7 +1,4 @@
 import { useCallback, useMemo, useState, useEffect, useRef, ReactElement } from "react"
-import {
-    Title4,
-} from "@eyra/feldspar"
 import TextBundle from "@eyra/feldspar"
 import { resolveAll } from "../../locale/text"
 import { 
@@ -15,6 +12,9 @@ import { searchRows } from "./search_rows"
 import { buildCellDisplay } from "./cell_display"
 import { resolveDisplayTimezone } from "./visualization_plugin/visualizationDataFunctions/util"
 import { zTable, Table as ValidatedTable } from "./visualization_plugin/types"
+import { useHelp, HELP_STACK, HELP_CONTENT } from "./help_overlay"
+import { HelpTitle } from "./help_title"
+import { defaultTableHelp } from "./help_texts"
 
 interface TableContainerProps {
   id: string
@@ -100,71 +100,93 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
 
   const unfilteredRows = table.body.rows.length
 
+  const help = useHelp({
+    title: table.title,
+    text: table.help ?? defaultTableHelp(Boolean(table.deleteOption), locale),
+    locale,
+  })
+
   return (
-    <div
-      key={table.id}
-      className="p-3 md:p-4 lg:p-6 flex flex-col gap-4 w-full overflow-hidden border-[0.2rem] border-grey4 rounded-lg"
-    >
-      <div className="flex flex-wrap ">
-        <div key="Title" className="flex sm:flex-row justify-between w-full gap-1 mb-2">
-          <Title4 text={table.title} margin="" />
+    <div key={table.id} className="w-full overflow-hidden border-[0.2rem] border-grey4 rounded-lg">
+      {/* The help covers the table part only (title, search, table); the figures
+          below have their own help. */}
+      <div className={HELP_STACK}>
+        <div className={`${HELP_CONTENT} p-3 md:p-4 lg:p-6`} inert={help.open}>
+          <div className="flex flex-wrap ">
+            {/* Below sm the search field gets its own full-width line, so a long
+                title keeps the room it needs and its help button stays with it.
+                Written desktop-first with max-sm: variants: feldspar's styles.css
+                loads after ours, so its plain utilities (flex-col, w-full) would
+                override an sm: variant of the same property. */}
+            <div key="Title" className="flex justify-between items-start gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-2 w-full mb-2">
+              {/* Title4's classes, rendered here so the help button can sit inline after the last word. */}
+              <HelpTitle
+                title={table.title}
+                button={help.button}
+                className="min-w-0 text-title6 font-title6 sm:text-title5 sm:font-title5 lg:text-title4 lg:font-title4 text-grey1"
+              />
 
-          {unfilteredRows > 0 ? (
-            <SearchBar placeholder={text.searchPlaceholder} search={search} onSearch={setSearch} />
-          ) : null}
-        </div>
-        <div key="Description" className="flex flex-col w-full mb-2 text-base md:text-lg font-body max-w-2xl">
-          <p>{table.description}</p>
-        </div>
-        <div key="TableSummary" className="flex items-center justify-between w-full mt-1 pt-1 rounded ">
-          <TableItems table={table} searchedTable={searchedTable} handleUndo={handleUndo} locale={locale} />
+              {unfilteredRows > 0 ? (
+                <div className="w-56 shrink-0 max-sm:w-full">
+                  <SearchBar placeholder={text.searchPlaceholder} search={search} onSearch={setSearch} />
+                </div>
+              ) : null}
+            </div>
+            <div key="Description" className="flex flex-col w-full mb-2 text-base md:text-lg font-body max-w-2xl">
+              <p>{table.description}</p>
+            </div>
+            <div key="TableSummary" className="flex items-center justify-between w-full mt-1 pt-1 rounded ">
+              <TableItems table={table} searchedTable={searchedTable} handleUndo={handleUndo} locale={locale} />
 
-          <button
-            key={show ? "animate" : ""}
-            className={`flex end gap-3 animate-fadeIn ${unfilteredRows === 0 ? "hidden" : ""}`}
-            onClick={() => setShow(!show)}
-          >
-            <div key="zoomIcon" className="text-primary">
-              {show ? zoomOutIcon : zoomInIcon}
+              <button
+                key={show ? "animate" : ""}
+                className={`flex end gap-3 animate-fadeIn ${unfilteredRows === 0 ? "hidden" : ""}`}
+                onClick={() => setShow(!show)}
+              >
+                <div key="zoomIcon" className="text-primary">
+                  {show ? zoomOutIcon : zoomInIcon}
+                </div>
+                <div key="zoomText" className="text-right hidden md:block">
+                  {show ? text.hideTable : text.showTable}
+                </div>
+              </button>
             </div>
-            <div key="zoomText" className="text-right hidden md:block">
-              {show ? text.hideTable : text.showTable}
-            </div>
-          </button>
-        </div>
-        <div key="Table" className="w-full">
-          <div className="">
-            <Table
-              show={show}
-              table={searchedTable}
-              search={search}
-              unfilteredRows={unfilteredRows}
-              handleDelete={handleDelete}
-              handleUndo={handleUndo}
-              locale={locale}
-            />
-          </div>
-        </div>
-        <div
-          key="Visualizations"
-          className={`pt-2 grid w-full gap-4 transition-all ${
-            tableVisualizations.length > 0 && unfilteredRows > 0 && validatedTable != null ? "" : "hidden"
-          }`}
-        >
-          {validatedTable != null &&
-            tableVisualizations.map((vs: any, i: number) => {
-              return (
-                <Figure
-                  key={table.id + "_" + String(i)}
-                  tableInput={validatedTable}
-                  visualizationInput={vs}
-                  locale={locale}
+            <div key="Table" className="w-full">
+              <div className="">
+                <Table
+                  show={show}
+                  table={searchedTable}
+                  search={search}
+                  unfilteredRows={unfilteredRows}
                   handleDelete={handleDelete}
                   handleUndo={handleUndo}
+                  locale={locale}
                 />
-              )
-            })}
+              </div>
+            </div>
+          </div>
         </div>
+        {help.panel}
+      </div>
+      <div
+        key="Visualizations"
+        className={`px-3 md:px-4 lg:px-6 pb-3 md:pb-4 lg:pb-6 grid w-full gap-4 transition-all ${
+          tableVisualizations.length > 0 && unfilteredRows > 0 && validatedTable != null ? "" : "hidden"
+        }`}
+      >
+        {validatedTable != null &&
+          tableVisualizations.map((vs: any, i: number) => {
+            return (
+              <Figure
+                key={table.id + "_" + String(i)}
+                tableInput={validatedTable}
+                visualizationInput={vs}
+                locale={locale}
+                handleDelete={handleDelete}
+                handleUndo={handleUndo}
+              />
+            )
+          })}
       </div>
     </div>
   )
