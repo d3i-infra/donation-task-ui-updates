@@ -96,3 +96,73 @@ def test_build_config_reads_help_from_the_json_entry():
     assert with_help.help is not None
     assert with_help.help.toDict() == {"translations": {"en": "Help", "nl": "Hulp"}}
     assert without_help.help is None
+
+
+# --- consent-page explainer --------------------------------------------------
+
+import pytest
+
+from port.api.d3i_props import youtube_video_id
+from port.helpers.table_extractor import explainer_from_platform_info, load_explainer
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "https://youtube.com/watch?v=dQw4w9WgXcQ&t=10s",
+        "https://youtu.be/dQw4w9WgXcQ",
+        "https://www.youtube.com/embed/dQw4w9WgXcQ",
+        "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+        "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+    ],
+)
+def test_youtube_video_id_accepts_the_common_url_forms(url):
+    assert youtube_video_id(url) == "dQw4w9WgXcQ"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://vimeo.com/123456",
+        "https://www.youtube.com/watch?v=short",
+        "javascript:alert(1)",
+        "https://evil.example/youtube.com/watch?v=dQw4w9WgXcQ",
+        "not a url",
+    ],
+)
+def test_youtube_video_id_rejects_anything_else(url):
+    assert youtube_video_id(url) is None
+
+
+def test_explainer_carries_overrides_into_toDict():
+    explainer = explainer_from_platform_info({
+        "explainer": {
+            "title": {"en": "How it works"},
+            "text": {"en": "Step one."},
+            "video": "https://youtu.be/dQw4w9WgXcQ",
+        }
+    })
+    assert explainer is not None
+    assert explainer.toDict() == {
+        "title": {"translations": {"en": "How it works"}},
+        "text": {"translations": {"en": "Step one."}},
+        "videoUrl": "https://youtu.be/dQw4w9WgXcQ",
+    }
+
+
+def test_explainer_skips_malformed_values_so_the_defaults_show():
+    explainer = explainer_from_platform_info({
+        "explainer": {"title": "plain string", "text": {"en": "Kept"}, "video": "https://vimeo.com/1"}
+    })
+    assert explainer is not None
+    assert explainer.toDict() == {"text": {"translations": {"en": "Kept"}}}
+
+
+@pytest.mark.parametrize("platform_info", [None, {}, {"explainer": None}, {"explainer": {}}, {"explainer": "x"}])
+def test_explainer_absent_or_empty_is_none(platform_info):
+    assert explainer_from_platform_info(platform_info) is None
+
+
+def test_load_explainer_missing_config_is_none():
+    assert load_explainer("no_such_platform") is None

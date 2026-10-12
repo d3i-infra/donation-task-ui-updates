@@ -18,7 +18,8 @@ Checks performed
    correct types when present.
 5. UI-content locale coverage: every participant-facing text bundle (a table's
    ``title`` / ``description`` / ``help``, each ``headers`` column label, each
-   visualization ``title`` / ``help``) is a locale dict of strings that carries the
+   visualization ``title`` / ``help``, the consent-page explainer's ``title`` /
+   ``text``) is a locale dict of strings that carries the
    default UI locale.  See ``validate_ui_content``.
 6. Registry cross-check: every ``extractor`` value in ``tables`` exists as a
    key in the live ``EXTRACTOR_REGISTRY``.
@@ -41,6 +42,7 @@ from typing import Any, Callable, Iterator, TypedDict
 
 import pandas as pd
 
+from port.api.d3i_props import youtube_video_id
 from port.helpers.table_extractor import load_port_config
 from port.helpers.ui_locale import (
     DEFAULT_UI_LOCALE,
@@ -143,7 +145,13 @@ def available_platforms() -> list[str]:
     return sorted(names)
 
 
-def _iter_ui_text_bundles(tables: list[Any]) -> Iterator[tuple[str, Any]]:
+#: Keys allowed in ``platform_info.explainer``.
+_EXPLAINER_FIELDS: tuple[str, ...] = ("title", "text", "video")
+
+
+def _iter_ui_text_bundles(
+    tables: list[Any], platform_info: Any = None
+) -> Iterator[tuple[str, Any]]:
     """Yield ``(label, value)`` for every participant-facing text bundle in *tables*.
 
     A "text bundle" is what the researcher authors as ``{"en": ..., "nl": ...}``:
@@ -151,10 +159,17 @@ def _iter_ui_text_bundles(tables: list[Any]) -> Iterator[tuple[str, Any]]:
     label, and every visualization ``title`` and ``help``.  The value is yielded as-is — deciding whether
     it is well-formed is the caller's job.
 
-    ``platform_info`` is never visited: its ``languages`` list is DDP *export*
-    metadata (which language a participant's exported files are in) and has
-    nothing to do with which locales the UI text carries.
+    Of ``platform_info`` only the consent-page ``explainer`` texts are
+    visited: its ``languages`` list is DDP *export* metadata (which language a
+    participant's exported files are in) and has nothing to do with which
+    locales the UI text carries.
     """
+    explainer = platform_info.get("explainer") if isinstance(platform_info, dict) else None
+    if isinstance(explainer, dict):
+        for field in ("title", "text"):
+            if field in explainer:
+                yield f"platform_info.explainer.{field}", explainer[field]
+
     for i, entry in enumerate(tables):
         if not isinstance(entry, dict):
             continue
@@ -185,7 +200,9 @@ def _aggregate(labels: list[str]) -> str:
     return f"{shown} (+{remaining} more)" if remaining > 0 else shown
 
 
-def validate_ui_content(tables: list[Any]) -> tuple[list[str], list[str]]:
+def validate_ui_content(
+    tables: list[Any], platform_info: Any = None
+) -> tuple[list[str], list[str]]:
     """Check UI-content locale coverage across every text bundle in *tables*.
 
     Errors (a participant would see broken or missing text):
@@ -212,7 +229,7 @@ def validate_ui_content(tables: list[Any]) -> tuple[list[str], list[str]]:
     empty_labels: list[str] = []
     unknown_counts: dict[str, int] = {}
 
-    for label, bundle in _iter_ui_text_bundles(tables):
+    for label, bundle in _iter_ui_text_bundles(tables, platform_info):
         if not isinstance(bundle, dict):
             errors.append(
                 f"{label}: must be a locale dict such as "
@@ -263,7 +280,7 @@ def validate_ui_content(tables: list[Any]) -> tuple[list[str], list[str]]:
     return errors, warnings
 
 
-def ui_content_coverage(tables: list[Any]) -> UiContentCoverage:
+def ui_content_coverage(tables: list[Any], platform_info: Any = None) -> UiContentCoverage:
     """Count UI text bundles per locale: the coverage matrix ``--report`` prints.
 
     ``present`` counts bundles carrying a non-empty string for a supported
@@ -277,7 +294,7 @@ def ui_content_coverage(tables: list[Any]) -> UiContentCoverage:
         "empty": {locale: 0 for locale in SUPPORTED_UI_LOCALES},
         "unknown": {},
     }
-    for _label, bundle in _iter_ui_text_bundles(tables):
+    for _label, bundle in _iter_ui_text_bundles(tables, platform_info):
         if not isinstance(bundle, dict):
             continue
         coverage["total"] += 1
@@ -368,6 +385,24 @@ def validate(platform: str) -> tuple[list[str], list[str]]:
                 except (zoneinfo.ZoneInfoNotFoundError, ValueError):
                     errors.append("platform_info.timezone must be an IANA timezone name or null")
 
+        # 3d. Optional platform_info.explainer: overrides for the consent page's
+        # foldable explanation. Its title/text are checked with the other UI
+        # texts in step 5.
+        explainer = platform_info.get("explainer")
+        if explainer is not None:
+            if not isinstance(explainer, dict):
+                errors.append("platform_info.explainer must be a dict or null")
+            else:
+                unknown = sorted(set(explainer) - set(_EXPLAINER_FIELDS))
+                if unknown:
+                    errors.append(
+                        f"platform_info.explainer has unknown key(s) {unknown}; "
+                        f"allowed: {', '.join(_EXPLAINER_FIELDS)}"
+                    )
+                video = explainer.get("video")
+                if video is not None and (not isinstance(video, str) or youtube_video_id(video) is None):
+                    errors.append("platform_info.explainer.video must be a YouTube video URL or null")
+
     tables: list[dict] = raw["tables"]
 
     # 4. Per-table schema.
@@ -440,7 +475,7 @@ def validate(platform: str) -> tuple[list[str], list[str]]:
                     )
 
     # 5. UI-content locale coverage (JSON-only; no platform import needed).
-    content_errors, content_warnings = validate_ui_content(tables)
+    content_errors, content_warnings = validate_ui_content(tables, platform_info)
     errors.extend(content_errors)
     warnings.extend(content_warnings)
 
@@ -543,7 +578,7 @@ def _validate_one(platform: str, report: bool) -> bool:
             return not errors
         tables = raw.get("tables")
         if isinstance(tables, list):
-            print(format_coverage_report(platform, ui_content_coverage(tables)))
+            print(format_coverage_report(platform, ui_content_coverage(tables, raw.get("platform_info"))))
     return not errors
 
 

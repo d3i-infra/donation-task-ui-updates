@@ -1,6 +1,8 @@
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Optional
+from urllib.parse import parse_qs, urlparse
 
 import pandas as pd
 
@@ -104,6 +106,59 @@ class PropsUIPromptConsentFormTableViz:
         return dict
 
 
+_YOUTUBE_ID = re.compile(r"[A-Za-z0-9_-]{11}")
+_YOUTUBE_HOSTS = {"youtube.com", "m.youtube.com", "youtube-nocookie.com", "youtu.be"}
+
+
+def youtube_video_id(url: str) -> Optional[str]:
+    """Return the video id of a YouTube URL, or None if *url* is not one.
+
+    Accepts watch, short (youtu.be), embed and shorts URLs. Keep in step with
+    ``youtubeVideoId`` in packages/data-collector/src/components/consent_form_viz/youtube_video_player.ts,
+    which builds the embed from the same id.
+    """
+    parsed = urlparse(url.strip())
+    host = (parsed.hostname or "").removeprefix("www.")
+    if parsed.scheme not in ("http", "https") or host not in _YOUTUBE_HOSTS:
+        return None
+    if host == "youtu.be":
+        candidate = parsed.path.lstrip("/").split("/")[0]
+    elif parsed.path == "/watch":
+        candidate = parse_qs(parsed.query).get("v", [""])[0]
+    else:
+        parts = parsed.path.strip("/").split("/")
+        candidate = parts[1] if len(parts) >= 2 and parts[0] in ("embed", "shorts") else ""
+    return candidate if _YOUTUBE_ID.fullmatch(candidate) else None
+
+
+@dataclass
+class ConsentExplainer:
+    """
+    Foldable explanation of the donation process at the top of the consent page.
+
+    Every field is optional: an unset title or text shows the front end's
+    default, and without a video URL no video is shown.
+
+    Attributes:
+        title (Optional[Translatable]): Label of the button that unfolds the explanation.
+        text (Optional[Translatable]): The explanation; a blank line starts a new paragraph.
+        video_url (Optional[str]): A YouTube URL, embedded below the text.
+    """
+    title: Optional[props.Translatable] = None
+    text: Optional[props.Translatable] = None
+    video_url: Optional[str] = None
+
+    def toDict(self):
+        dict = {}
+        if self.title:
+            dict["title"] = self.title.toDict()
+        if self.text:
+            dict["text"] = self.text.toDict()
+        if self.video_url:
+            dict["videoUrl"] = self.video_url
+        return dict
+
+
 @dataclass
 class PropsUIPromptConsentFormViz:
     """
@@ -115,11 +170,13 @@ class PropsUIPromptConsentFormViz:
         description (Optional[Translatable]): Optional description of the consent form.
         donate_question (Optional[Translatable]): Optional donation question.
         donate_button (Optional[Translatable]): Optional text for the donate button.
+        explainer (Optional[ConsentExplainer]): Overrides for the foldable explanation of the donation process.
     """
     tables: list[PropsUIPromptConsentFormTableViz]
     description: Optional[props.Translatable] = None
     donate_question: Optional[props.Translatable] = None
     donate_button: Optional[props.Translatable] = None
+    explainer: Optional[ConsentExplainer] = None
 
     def translate_tables(self):
         """
@@ -146,6 +203,8 @@ class PropsUIPromptConsentFormViz:
         dict["description"] = self.description and self.description.toDict()
         dict["donateQuestion"] = self.donate_question and self.donate_question.toDict()
         dict["donateButton"] = self.donate_button and self.donate_button.toDict()
+        if self.explainer:
+            dict["explainer"] = self.explainer.toDict()
         return dict
 
 

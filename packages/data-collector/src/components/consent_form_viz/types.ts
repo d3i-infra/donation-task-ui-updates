@@ -49,6 +49,8 @@ export interface PropsUIPromptConsentFormViz {
   description?: Text
   donateQuestion?: Text
   donateButton?: Text
+  // Overrides for the foldable explanation of the donation process (explainer.tsx).
+  explainer?: { title?: Text; text?: Text; videoUrl?: string }
   tables: PropsUIPromptConsentFormTableViz[]
 }
 

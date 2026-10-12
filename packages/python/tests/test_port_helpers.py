@@ -201,3 +201,17 @@ class TestTimestampColumnPrecision:
         df = pd.DataFrame([(1781548241,), (None,)], columns=["Date"])
         assert df["Date"].dtype == "float64"
         assert not isinstance(df["Date"].iloc[0], int)
+
+
+def test_review_data_prompt_carries_the_explainer_and_omits_it_when_unset():
+    import port.api.d3i_props as d3i_props
+    import port.api.props as props
+
+    description = props.Translatable({"en": "Review"})
+    explainer = d3i_props.ConsentExplainer(video_url="https://youtu.be/dQw4w9WgXcQ")
+
+    with_explainer = ph.generate_review_data_prompt(description, [], explainer=explainer).toDict()
+    without_explainer = ph.generate_review_data_prompt(description, []).toDict()
+
+    assert with_explainer["explainer"] == {"videoUrl": "https://youtu.be/dQw4w9WgXcQ"}
+    assert "explainer" not in without_explainer

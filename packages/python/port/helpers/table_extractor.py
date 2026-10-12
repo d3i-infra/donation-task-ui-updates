@@ -7,7 +7,7 @@ import json
 import logging
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any, Callable, cast
 
 import pandas as pd
 
@@ -171,6 +171,44 @@ def load_reference_timezone(platform: str) -> str | None:
         return None
     zone = (raw.get("platform_info") or {}).get("timezone")
     return zone.strip() if isinstance(zone, str) and zone.strip() else None
+
+
+def _optional_translatable(value: Any) -> props.Translatable | None:
+    """A locale dict from config JSON as a ``Translatable``; anything else as None."""
+    return props.Translatable(cast(props.Translations, value)) if isinstance(value, dict) else None
+
+
+def explainer_from_platform_info(platform_info: Any) -> d3i_props.ConsentExplainer | None:
+    """Build the consent-page explainer overrides from a config's ``platform_info``.
+
+    Each of ``explainer.title``, ``explainer.text`` (locale dicts) and
+    ``explainer.video`` (a YouTube URL) is optional. A malformed value is
+    skipped so the default shows; ``port_config_validator`` reports it.
+    """
+    entry = platform_info.get("explainer") if isinstance(platform_info, dict) else None
+    if not isinstance(entry, dict):
+        return None
+    video = entry.get("video")
+    explainer = d3i_props.ConsentExplainer(
+        title=_optional_translatable(entry.get("title")),
+        text=_optional_translatable(entry.get("text")),
+        video_url=video if isinstance(video, str) and d3i_props.youtube_video_id(video) else None,
+    )
+    return explainer if explainer.toDict() else None
+
+
+def load_explainer(platform: str) -> d3i_props.ConsentExplainer | None:
+    """Return the consent-page explainer overrides from the platform config, or None.
+
+    Same lifecycle as ``load_reference_timezone``; see ``explainer_from_platform_info``.
+    """
+    config_filename = f"{platform.lower()}_config.json"
+    ref = importlib.resources.files("port") / "configs" / config_filename
+    try:
+        raw = json.loads(ref.read_text(encoding="utf-8"))
+    except (FileNotFoundError, OSError):
+        return None
+    return explainer_from_platform_info(raw.get("platform_info"))
 
 
 def run_extraction(reader, errors: Counter, config: list[TableConfig]) -> ExtractionResult:

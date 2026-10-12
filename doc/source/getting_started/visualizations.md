@@ -149,6 +149,20 @@ Every table and every visualization on the consent page has a help button ("What
 
 The `help` dictionaries are checked like the other texts: `en` is required. A blank line in the text starts a new paragraph.
 
+### Explaining the donation process
+
+Above the tables, the consent page has a foldable "How does it work?" explanation, closed by default. Its default text explains that only the selected data is shared, that participants can remove items, and that nothing leaves their device until they choose to share. A platform can replace the button label and text, and add a YouTube video, with an `explainer` entry in the `Platform info::` block of its module docstring:
+
+```json
+"explainer": {
+  "title": {"en": "How does it work?", "nl": "Hoe werkt het?"},
+  "text": {"en": "...", "nl": "..."},
+  "video": "https://www.youtube.com/watch?v=..."
+}
+```
+
+All three keys are optional. The video is embedded through `youtube-nocookie.com` (no tracking cookies until it plays). It loads only when the participant opens the explanation, and pauses when they fold it. The validator rejects a `video` that is not a YouTube URL. The host page must allow the nested YouTube frame (no `sandbox` or `frame-src` policy that blocks `youtube-nocookie.com`).
+
 ### Chart visualization (`"bar"`, `"line"`, `"area"`)
 
 - **`group`**: Object specifying the x-axis column.

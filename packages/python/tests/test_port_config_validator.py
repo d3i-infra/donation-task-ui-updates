@@ -130,6 +130,25 @@ def test_visualization_help_is_checked_too():
     assert "visualizations[0].help" in errors[0]
 
 
+def test_explainer_texts_are_checked_too():
+    errors, _ = validate_ui_content(
+        [_table()], {"explainer": {"title": {"nl": "Hoe werkt het?"}, "text": "Plain string"}}
+    )
+
+    assert len(errors) == 2
+    assert any("platform_info.explainer.title" in e for e in errors)
+    assert any("platform_info.explainer.text" in e for e in errors)
+
+
+def test_platform_info_languages_are_still_never_inspected_alongside_an_explainer():
+    errors, warnings = validate_ui_content(
+        [_table()], {"languages": ["xx"], "explainer": {"text": {"en": "Fine"}}}
+    )
+
+    assert errors == []
+    assert warnings == []
+
+
 # --- seed case 3: empty translation is deliberate ----------------------------
 
 
@@ -521,3 +540,34 @@ def test_chart_without_a_dateformat_group_is_unaffected(monkeypatch):
     )
     errors, _ = validate("example")
     assert not [e for e in errors if "dateFormat" in e]
+
+
+def _validate_with_explainer(monkeypatch, explainer):
+    monkeypatch.setattr(
+        "port.helpers.port_config_validator.read_config",
+        lambda platform: {"platform_info": {"name": "example", "explainer": explainer}, "tables": [_table()]},
+    )
+    errors, _ = validate("example")
+    return errors
+
+
+def test_explainer_with_a_youtube_url_is_accepted(monkeypatch):
+    errors = _validate_with_explainer(
+        monkeypatch, {"title": {"en": "How it works"}, "video": "https://youtu.be/dQw4w9WgXcQ"}
+    )
+    assert not any("explainer" in e for e in errors)
+
+
+def test_explainer_video_that_is_not_youtube_is_rejected(monkeypatch):
+    errors = _validate_with_explainer(monkeypatch, {"video": "https://vimeo.com/1"})
+    assert "platform_info.explainer.video must be a YouTube video URL or null" in errors
+
+
+def test_explainer_unknown_key_is_rejected(monkeypatch):
+    errors = _validate_with_explainer(monkeypatch, {"vidoe": "https://youtu.be/dQw4w9WgXcQ"})
+    assert any("unknown key(s) ['vidoe']" in e for e in errors)
+
+
+def test_explainer_that_is_not_a_dict_is_rejected(monkeypatch):
+    errors = _validate_with_explainer(monkeypatch, "How it works")
+    assert "platform_info.explainer must be a dict or null" in errors

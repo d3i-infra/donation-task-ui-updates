@@ -8,6 +8,13 @@ Earlier releases used sequential numbering (#1-#5) matching the upstream
 
 ### Added
 
+* **Explanation of the donation process on the consent page.** A foldable
+  "How does it work?" section above the tables, closed by default, with a
+  default text in all five UI locales. A platform can replace its title and
+  text and add a YouTube video through `platform_info.explainer`; the video is
+  embedded via `youtube-nocookie.com`, loads only when the section is opened,
+  and pauses when it is folded. The config validator checks the texts and
+  that the video is a YouTube URL.
 * **Help on the consent page.** Each table and figure has a "What am I
   looking at?" button next to its title that opens a short explanation over
   that component, never over the page, so it stays in view inside the host's

@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState, ReactElement } from "react"
 import _ from "lodash"
 import { TableContainer } from "./table_container"
 import { parseTables } from "./parse_table"
+import { Explainer } from "./explainer"
 
 type Props = PropsUIPromptConsentFormViz & ReactFactoryContext
 
@@ -80,6 +81,7 @@ export const ConsentFormViz = (props: Props): ReactElement => {
         {description.split("\n").map((line, index) => (
           <BodyLarge key={"description" + String(index)} text={line} />
         ))}
+        <Explainer {...props.explainer} locale={locale} />
       </div>
       <div className="flex flex-col gap-16 w-full">
         <div className="grid gap-8 max-w-full">
