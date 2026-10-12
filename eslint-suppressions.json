@@ -1,0 +1,51 @@
+{
+  "packages/feldspar/src/framework/visualization/react/ui/elements/button.tsx": {
+    "jsx-a11y-x/alt-text": {
+      "count": 1
+    },
+    "jsx-a11y-x/click-events-have-key-events": {
+      "count": 5
+    },
+    "jsx-a11y-x/interactive-supports-focus": {
+      "count": 3
+    },
+    "jsx-a11y-x/no-static-element-interactions": {
+      "count": 2
+    }
+  },
+  "packages/feldspar/src/framework/visualization/react/ui/elements/check_box.tsx": {
+    "jsx-a11y-x/alt-text": {
+      "count": 2
+    },
+    "jsx-a11y-x/click-events-have-key-events": {
+      "count": 1
+    },
+    "jsx-a11y-x/interactive-supports-focus": {
+      "count": 1
+    }
+  },
+  "packages/feldspar/src/framework/visualization/react/ui/elements/instructions.tsx": {
+    "jsx-a11y-x/alt-text": {
+      "count": 1
+    }
+  },
+  "packages/feldspar/src/framework/visualization/react/ui/elements/page_icon.tsx": {
+    "jsx-a11y-x/click-events-have-key-events": {
+      "count": 1
+    },
+    "jsx-a11y-x/no-static-element-interactions": {
+      "count": 1
+    }
+  },
+  "packages/feldspar/src/framework/visualization/react/ui/elements/radio_item.tsx": {
+    "jsx-a11y-x/alt-text": {
+      "count": 2
+    },
+    "jsx-a11y-x/click-events-have-key-events": {
+      "count": 1
+    },
+    "jsx-a11y-x/interactive-supports-focus": {
+      "count": 1
+    }
+  }
+}

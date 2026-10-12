@@ -37,6 +37,11 @@ runtime in `packages/python` (Poetry).
   a single package is `pnpm --filter @eyra/feldspar test`)
 - Python tests: `pnpm test:py` — extra args pass through, e.g.
   `pnpm test:py -- tests/test_ui_locale.py -q`
+- Lint: `pnpm lint` — data-collector's own config, plus accessibility rules
+  (eslint-plugin-jsx-a11y-x) for feldspar from the root `eslint.config.mjs`, so feldspar
+  itself stays upstream-clean (ADR-0045). Known a11y violations are baselined in
+  `eslint-suppressions.json` (root and data-collector); after fixing one, run
+  `pnpm lint:prune` or the lint fails.
 - Typecheck: `pnpm typecheck:py` (Pyright); tests + typecheck together: `pnpm verify:py`
 - E2E (Playwright): `VITE_PLATFORM=<platform> pnpm test:e2e` — boots the dev server on
   port 3000 itself (`pnpm start:e2e`: `pnpm start` without file watchers, or reuses a
