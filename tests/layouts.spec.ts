@@ -86,9 +86,11 @@ test('paged goes through every table in order before the review, and donates eve
   // Previous and next are shown above and below the table.
   await expect(next).toHaveCount(2);
 
-  // Delete every row of the first table on its own page.
-  await page.locator('#selectAll').click();
-  await page.getByText(/^Delete/).first().click();
+  // Delete every row of the first table on its own page, one by one.
+  for (let left = 4; left > 0; left--) {
+    await expect(page.getByRole('button', { name: /^Delete row/ })).toHaveCount(left);
+    await page.getByRole('button', { name: /^Delete row/ }).first().click();
+  }
 
   // The top Next button moves on without scrolling down.
   await next.first().click();

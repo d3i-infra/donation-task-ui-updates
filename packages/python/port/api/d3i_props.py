@@ -20,7 +20,7 @@ class PropsUIPromptConsentFormTableViz:
         description (Optional[Translatable]): Optional description of the table.
         help (Optional[Translatable]): Optional help shown from the button next to the title; replaces the default help for tables.
         visualizations (Optional[list]): Optional visualizations to be shown.
-        folded (Optional[bool]): Whether the table should be initially folded.
+        folded (Optional[bool]): No longer has an effect: tables are always shown. Kept so existing configs stay valid.
         delete_option (Optional[bool]): Whether to show a delete option for the table.
         date_columns (Optional[dict]): Per date column, how the raw value is encoded (ADR-0043)
         date_locale (Optional[str]): BCP 47 locale the export rendered its dates in (Google, YouTube)

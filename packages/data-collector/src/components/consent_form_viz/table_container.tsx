@@ -1,10 +1,9 @@
-import { useCallback, useMemo, useState, useEffect, useRef, ReactElement } from "react"
+import { useCallback, useMemo, useState, useEffect, ReactElement } from "react"
 import TextBundle from "@eyra/feldspar"
 import { resolveAll } from "../../locale/text"
 import { 
     TableWithContext,
 } from "./types"
-import { TableItems } from "./table_items"
 import { Figure } from "./visualization_plugin/figure"
 import { Table } from "./table"
 import { SearchBar } from "./search_bar"
@@ -12,7 +11,8 @@ import { searchRows } from "./search_rows"
 import { buildCellDisplay } from "./cell_display"
 import { resolveDisplayTimezone } from "./visualization_plugin/visualizationDataFunctions/util"
 import { zTable, Table as ValidatedTable } from "./visualization_plugin/types"
-import { useHelp, HELP_STACK, HELP_CONTENT } from "./help_overlay"
+import { useHelp } from "./help_overlay"
+import { OVERLAY_STACK, OVERLAY_CONTENT } from "./overlay_panel"
 import { HelpTitle } from "./help_title"
 import { defaultTableHelp } from "./help_texts"
 
@@ -27,9 +27,7 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
   const tableVisualizations = table.visualizations != null ? table.visualizations : []
   const [searchFilterIds, setSearchFilterIds] = useState<Set<string>>()
   const [search, setSearch] = useState<string>("")
-  const lastSearch = useRef<string>("")
   const text = useMemo(() => getTranslations(locale), [locale])
-  const [show, setShow] = useState<boolean>(!table.folded)
 
   // Search sees a date cell as the participant does, so it builds the same display as the table.
   const cellDisplay = useMemo(
@@ -45,13 +43,9 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
     const timer = setTimeout(() => {
       const ids = searchRows(table.originalBody.rows, search, cellDisplay)
       setSearchFilterIds(ids)
-      if (search !== "" && lastSearch.current === "") {
-        setTimeout(() => setShow(true), 10)
-      }
-      lastSearch.current = search
     }, 300)
     return () => clearTimeout(timer)
-  }, [search, lastSearch, table.originalBody.rows, cellDisplay])
+  }, [search, table.originalBody.rows, cellDisplay])
 
   const searchedTable = useMemo(() => {
     if (searchFilterIds === undefined) return table
@@ -110,8 +104,8 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
     <div key={table.id} className="w-full overflow-hidden border-[0.2rem] border-grey4 rounded-lg">
       {/* The help covers the table part only (title, search, table); the figures
           below have their own help. */}
-      <div className={HELP_STACK}>
-        <div className={`${HELP_CONTENT} p-3 md:p-4 lg:p-6`} inert={help.open}>
+      <div className={OVERLAY_STACK}>
+        <div className={`${OVERLAY_CONTENT} p-3 md:p-4 lg:p-6`} inert={help.open}>
           <div className="flex flex-wrap ">
             {/* Below sm the search field gets its own full-width line, so a long
                 title keeps the room it needs and its help button stays with it.
@@ -127,7 +121,7 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
               />
 
               {unfilteredRows > 0 ? (
-                <div className="w-56 shrink-0 max-sm:w-full">
+                <div className="w-72 shrink-0 max-sm:w-full">
                   <SearchBar placeholder={text.searchPlaceholder} search={search} onSearch={setSearch} />
                 </div>
               ) : null}
@@ -135,27 +129,11 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
             <div key="Description" className="flex flex-col w-full mb-2 text-base md:text-lg font-body max-w-2xl">
               <p>{table.description}</p>
             </div>
-            <div key="TableSummary" className="flex items-center justify-between w-full mt-1 pt-1 rounded ">
-              <TableItems table={table} searchedTable={searchedTable} handleUndo={handleUndo} locale={locale} />
-
-              <button
-                key={show ? "animate" : ""}
-                className={`flex end gap-3 animate-fadeIn ${unfilteredRows === 0 ? "hidden" : ""}`}
-                onClick={() => setShow(!show)}
-              >
-                <div key="zoomIcon" className="text-primary">
-                  {show ? zoomOutIcon : zoomInIcon}
-                </div>
-                <div key="zoomText" className="text-right hidden md:block">
-                  {show ? text.hideTable : text.showTable}
-                </div>
-              </button>
-            </div>
             <div key="Table" className="w-full">
               <div className="">
                 <Table
-                  show={show}
                   table={searchedTable}
+                  fullTable={table}
                   search={search}
                   unfilteredRows={unfilteredRows}
                   handleDelete={handleDelete}
@@ -210,42 +188,6 @@ function deleteTableRows(table: TableWithContext, deletedRows: string[][]): Tabl
   }
 }
 
-const zoomInIcon = (
-  <svg
-    className="h-6 w-6"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    viewBox="0 0 24 24"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"
-    />
-  </svg>
-)
-
-const zoomOutIcon = (
-  <svg
-    className="h-6 w-6"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    viewBox="0 0 24 24"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM13.5 10.5h-6"
-    />
-  </svg>
-)
-
 function getTranslations(locale: string): Record<string, string> {
   return resolveAll(translations, locale)
 }
@@ -257,16 +199,4 @@ const translations = {
     .add("de", "Suchen")
     .add("it", "Cerca")
     .add("es", "Buscar"),
-  showTable: new TextBundle()
-    .add("en", "Show table")
-    .add("nl", "Tabel tonen")
-    .add("de", "Tabelle anzeigen")
-    .add("it", "Mostra tabella")
-    .add("es", "Mostrar tabla"),
-  hideTable: new TextBundle()
-    .add("en", "Hide table")
-    .add("nl", "Tabel verbergen")
-    .add("de", "Tabelle ausblenden")
-    .add("it", "Nascondi tabella")
-    .add("es", "Ocultar tabla"),
 }

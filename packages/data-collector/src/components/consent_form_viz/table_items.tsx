@@ -22,7 +22,7 @@ export const TableItems = ({ table, searchedTable, handleUndo, locale }: Props):
   const nLabel = n.toLocaleString(locale, { useGrouping: true })
   const totalLabel = total.toLocaleString(locale, { useGrouping: true })
   const searchLabel = searched.toLocaleString(locale, { useGrouping: true })
-  const deletedLabel = deleted.toLocaleString('en', { useGrouping: true }) + ' ' + text.deleted
+  const deletedLabel = deleted.toLocaleString(locale, { useGrouping: true }) + ' ' + text.deleted
 
   function rowsLabel (): string {
     if (n === 0) return text.noData
@@ -30,46 +30,31 @@ export const TableItems = ({ table, searchedTable, handleUndo, locale }: Props):
     return nLabel + ' ' + text.rows
   }
 
+  // The table's size, shown under it next to the page controls.
   return (
-    <div className='flex  min-w-[200px] gap-1'>
-      <div className='flex items-center'>{tableIcon}</div>
-      <div
-        key={`${totalLabel}_${deleted}`}
-        className='flex flex-wrap items-center px-2  gap-x-2 animate-fadeIn text-title7 md:text-title6 font-label'
-      >
-        <div className={n > 0 ? '' : 'hidden'}>
-          {table.head.cells.length} {text.columns},
-        </div>
-        <div key={totalLabel} className='animate-fadeIn'>
-          {rowsLabel()}
-          {deleted > 0 ? ',' : ''}
-        </div>
-
-        <div className={`flex text-grey2 ${deleted > 0 ? '' : 'hidden'}`}>
-          {deletedLabel}
-          <img
-            src={UndoSvg}
-            className='w-5 h-5 -translate-y-[2px] md:-translate-y-0 -translate-x-[3px] ml-2'
-            onClick={handleUndo}
-          />
-        </div>
+    <div
+      key={`${totalLabel}_${deleted}`}
+      className='flex flex-wrap items-center gap-x-2 animate-fadeIn text-label md:text-title7 font-label text-grey1'
+    >
+      <div className={n > 0 ? '' : 'hidden'}>
+        {table.head.cells.length.toLocaleString(locale)} {text.columns},
       </div>
+      <div key={totalLabel} className='animate-fadeIn'>
+        {rowsLabel()}
+        {deleted > 0 ? ',' : ''}
+      </div>
+      {deleted > 0 && (
+        <div className='flex items-center gap-2'>
+          {deletedLabel}
+          <button type='button' onClick={handleUndo} className='flex items-center gap-1 text-primary cursor-pointer hover:underline'>
+            <img src={UndoSvg} className='w-5 h-5' alt='' />
+            {text.undo}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
-
-const tableIcon = (
-  <svg className='h-9' viewBox='4 4 18 18' fill='none' xmlns='http://www.w3.org/2000/svg'>
-    <rect x='9' y='9' width='4' height='2' fill='#4272EF' />
-    <rect x='9' y='13' width='4' height='2' fill='#4272EF' />
-    <rect x='9' y='17' width='4' height='2' fill='#4272EF' />
-    <rect x='15' y='9' width='4' height='2' fill='#4272EF' />
-    <rect x='15' y='13' width='4' height='2' fill='#4272EF' />
-    <rect x='15' y='17' width='4' height='2' fill='#4272EF' />
-    <rect x='4' y='4' width='15' height='3' fill='#4272EF' />
-    <rect x='4' y='9' width='3' height='10' fill='#4272EF' />
-  </svg>
-)
 
 function getTranslations (locale: string): Record<string, string> {
   return resolveAll(translations, locale)
@@ -99,5 +84,11 @@ const translations = {
     .add('nl', 'verwijderd')
     .add('de', 'gelöscht')
     .add('it', 'eliminate')
-    .add('es', 'eliminadas')
+    .add('es', 'eliminadas'),
+  undo: new TextBundle()
+    .add('en', 'Undo')
+    .add('nl', 'Herstel')
+    .add('de', 'Rückgängig')
+    .add('it', 'Annulla')
+    .add('es', 'Deshacer')
 }

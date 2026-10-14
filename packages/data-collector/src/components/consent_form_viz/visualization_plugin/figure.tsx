@@ -5,11 +5,12 @@ import useVisualizationData from './visualizationDataFunctions/useVisualizationD
 
 import RechartsGraph from './figures/recharts_graph'
 import VisxWordcloud from './figures/d3_wordcloud'
-import { zoomInIcon, zoomOutIcon } from './zoom_icons'
+import { largerIcon, smallerIcon } from './zoom_icons'
 import { z } from 'zod'
 import { Loader } from './ui/loader'
 import { resolveFlatText } from '../../../locale/text'
-import { useHelp, HELP_STACK, HELP_CONTENT } from '../help_overlay'
+import { useHelp } from '../help_overlay'
+import { OVERLAY_STACK, OVERLAY_CONTENT } from '../overlay_panel'
 import { HelpTitle } from '../help_title'
 import { defaultFigureHelp } from '../help_texts'
 
@@ -100,7 +101,7 @@ export const FigureComponent = ({
   }
 
   const canDouble = doubleTypes.includes(visualization.type)
-  const { errorMsg, noDataMsg, unplottedMsg } = useMemo(() => prepareTexts(locale), [locale])
+  const { errorMsg, noDataMsg, unplottedMsg, largerMsg, smallerMsg } = useMemo(() => prepareTexts(locale), [locale])
   const unplottedCount = visualizationData != null && 'unplotted' in visualizationData ? visualizationData.unplotted : 0
   const title = resolveFlatText(visualization.title, locale)
   const help = useHelp({
@@ -123,12 +124,18 @@ export const FigureComponent = ({
   if (showStatus === 'double') height = height * 2
 
   return (
-    <div className={`${HELP_STACK} max-w overflow-hidden  bg-grey6 rounded-md border-[0.2rem] border-grey4`}>
-      <div className={HELP_CONTENT} inert={help.open}>
+    <div className={`${OVERLAY_STACK} max-w overflow-hidden  bg-grey6 rounded-md border-[0.2rem] border-grey4`}>
+      <div className={OVERLAY_CONTENT} inert={help.open}>
         <div className='flex justify-between'>
           <HelpTitle title={title} button={help.button} className='font-bold p-3' />
-          <button onClick={toggleDouble} className={showStatus !== 'hidden' && canDouble ? 'text-primary' : 'hidden'}>
-            {showStatus === 'double' ? zoomOutIcon : zoomInIcon}
+          <button
+            type='button'
+            onClick={toggleDouble}
+            aria-label={showStatus === 'double' ? smallerMsg : largerMsg}
+            title={showStatus === 'double' ? smallerMsg : largerMsg}
+            className={showStatus !== 'hidden' && canDouble ? 'p-3 text-primary cursor-pointer' : 'hidden'}
+          >
+            {showStatus === 'double' ? smallerIcon : largerIcon}
           </button>
         </div>
         {unplottedCount > 0 && (
@@ -210,6 +217,20 @@ function prepareTexts (locale: string) {
       it: 'Nessun dato',
       es: 'Sin datos'
     },
+    larger: {
+      en: 'Show larger',
+      nl: 'Groter tonen',
+      de: 'Größer anzeigen',
+      it: 'Mostra più grande',
+      es: 'Mostrar más grande'
+    },
+    smaller: {
+      en: 'Show smaller',
+      nl: 'Kleiner tonen',
+      de: 'Kleiner anzeigen',
+      it: 'Mostra più piccolo',
+      es: 'Mostrar más pequeño'
+    },
     unplotted: {
       en: '{n} rows could not be placed on the time axis',
       nl: '{n} rijen konden niet op de tijdas worden geplaatst',
@@ -222,6 +243,8 @@ function prepareTexts (locale: string) {
   return {
     errorMsg: resolveFlatText(texts.errorMsg, locale),
     noDataMsg: resolveFlatText(texts.noDataMsg, locale),
-    unplottedMsg: resolveFlatText(texts.unplotted, locale)
+    unplottedMsg: resolveFlatText(texts.unplotted, locale),
+    largerMsg: resolveFlatText(texts.larger, locale),
+    smallerMsg: resolveFlatText(texts.smaller, locale)
   }
 }

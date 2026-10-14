@@ -8,6 +8,16 @@ Earlier releases used sequential numbering (#1-#5) matching the upstream
 
 ### Added
 
+* **Readable table cells.** Columns get a width that fits their values,
+  measured in the table's own font, instead of every value being cut off at
+  15rem; a table too wide for its box scrolls sideways (keyboard-reachable)
+  rather than squeezing further. A row with cut-off text works as a button:
+  it turns blue on hover, its tooltip says what a click does, and it stays
+  lightly tinted while open; a chevron at its start is the keyboard control.
+  Only one row is open at a time. A value still too long in an open row
+  ends in "… Read more", which opens it in full over the table, level with
+  its row. This replaces the
+  mouse-only value tooltip; what is donated is unchanged.
 * **Consent-page layouts.** A platform picks how the consent page presents
   its tables with `platform_info.consent_layout`: `single_page` (the default,
   unchanged), `compact` (one table at a time from an alphabetically sorted
@@ -293,6 +303,18 @@ Earlier releases used sequential numbering (#1-#5) matching the upstream
   so type-checking actually covers the files it claims to (#100).
 
 ### Changed
+
+* **Consent table controls.** Each row has a delete (bin) button that
+  removes it at once, replacing the checkboxes, select-all and Delete
+  button; Undo stays, now a labelled button under the table, and after a
+  search "Delete all N shown" removes every match. The table's size
+  ("5 columns, 12 rows") moved under the table next to the page controls,
+  which now show the total ("1 / 13") and have screen-reader labels. The
+  header is a darker band with bold labels, and the search field is wider,
+  with a search icon and a blue outline. Tables are always shown: the
+  show/hide toggle is gone, so a table's `folded` setting no longer has an
+  effect. A figure's larger/smaller toggle has arrow icons and a label
+  instead of the zoom magnifier.
 
 * **Breaking: timestamps are donated as exported.** Facebook, Instagram and
   ChatGPT now donate the epoch seconds the export itself carried — the

@@ -32,7 +32,7 @@ test('table help opens over the table only, makes it inert, and Escape returns f
   await expect(panel).toBeVisible();
   await expect(panel).toBeFocused();
   await expect(panel).toContainText('only this data is shared');
-  await expect(panel).toContainText('Undo brings back');
+  await expect(panel).toContainText('brings back the rows you deleted last');
   await expect(button).toHaveAttribute('aria-expanded', 'true');
 
   // The table under the backdrop cannot take focus while the panel is open;

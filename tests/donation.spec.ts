@@ -56,11 +56,8 @@ test('can submit data', async ({ page }) => {
 test('can remove rows from submission', async ({ page }) => {
   await setupTestWithFileUpload(page);
 
-  // Select all rows for deletion (CheckBox renders as div#selectAll + img,
-  // not an ARIA checkbox — see follow-up to add roles/testids to the viz table)
-  await page.locator('#selectAll').click();
-
-  await page.getByText(/^Delete/).first().click();
+  // Each row has its own delete button, which removes the row at once.
+  await page.getByRole('button', { name: /^Delete row/ }).first().click();
   await expect(page.locator('table').getByText('hello_world.txt')).not.toBeVisible();
 
   const submittedData = await submitDataAndGetResult(page);
@@ -78,17 +75,13 @@ test('can remove rows from submission', async ({ page }) => {
 test('can undo row removal before submission', async ({ page }) => {
   await setupTestWithFileUpload(page);
 
-  // Select all rows for deletion
   const table = page.locator('table');
-  await page.locator('#selectAll').click();
-
-  await page.getByText(/^Delete/).first().click();
+  await page.getByRole('button', { name: /^Delete row/ }).first().click();
   await expect(table.getByText('hello_world.txt')).not.toBeVisible();
 
-  // Click the undo icon next to the "1 deleted" label in the table summary
-  // (an unlabeled <img> with an inlined data-URI src — see follow-up to add
-  // button semantics/testids to the consent viz table)
-  await page.getByText('1 deleted').locator('img').click();
+  // Undo sits under the table, next to the "1 deleted" count.
+  await expect(page.getByText('1 deleted')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
 
   // Verify the deleted file is visible again (.first(): the filename shows
   // in both the filename and basename columns)

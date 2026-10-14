@@ -23,7 +23,7 @@ export default defineConfig({
   testMatch: process.env.VITE_PLATFORM === 'e2etest_multifile' ? ['**/multifile.spec.ts', '**/layouts.spec.ts'] : undefined,
   testIgnore:
     process.env.VITE_PLATFORM === 'e2etest'
-      ? ['**/donation.spec.ts', '**/localization.spec.ts', '**/multifile.spec.ts', '**/help.spec.ts', '**/explainer.spec.ts', '**/layouts.spec.ts']
+      ? ['**/donation.spec.ts', '**/localization.spec.ts', '**/multifile.spec.ts', '**/help.spec.ts', '**/explainer.spec.ts', '**/layouts.spec.ts', '**/table.spec.ts']
       : process.env.VITE_PLATFORM === 'e2etest_multifile'
       ? []
       : ['**/error-flow.spec.ts', '**/multifile.spec.ts', '**/layouts.spec.ts'],
