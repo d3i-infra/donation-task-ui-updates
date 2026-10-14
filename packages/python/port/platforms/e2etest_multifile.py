@@ -41,7 +41,8 @@ Platform info::
         "filetypes": ["zip"],
         "languages": ["en", "nl"],
         "description": "Test-only platform for the Playwright multi-file e2e suite: accepts multiple zip parts and reports which part each archive member came from. Excluded from release discovery; never deployed to participants.",
-        "time_last_tested": "not yet implemented"
+        "time_last_tested": "not yet implemented",
+        "consent_layout": "single_page"
     }
 """
 import logging

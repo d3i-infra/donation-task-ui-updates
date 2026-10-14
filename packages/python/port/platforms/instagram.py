@@ -40,7 +40,8 @@ Platform info::
         "filetypes": ["json", "html"],
         "languages": ["en", "nl"],
         "description": "Note that supported DDP language also includes Dutch and probably other languages as well. You get an english DDP regardless of the Dutch language setting. These data donation flows have not been tested yet, if you find anything wrong with them report to datadonation@uu.nl and they will be fixed!",
-        "time_last_tested": "not yet implemented"
+        "time_last_tested": "not yet implemented",
+        "consent_layout": "single_page"
     }
 """
 

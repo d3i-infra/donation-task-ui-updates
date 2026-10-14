@@ -23,7 +23,8 @@ Platform info::
         "filetypes": ["json", "txt"],
         "languages": ["en", "nl"],
         "description": "Handles DDPs in English and Dutch. For the JSON format, both user_data.json and user_data_tiktok.json are tried automatically. English DDPs in TXT format have not yet been tested. If you find anything wrong with the data donation flows, please report to datadonation@uu.nl and they will be fixed!",
-        "time_last_tested": "15-06-2026"
+        "time_last_tested": "15-06-2026",
+        "consent_layout": "single_page"
     }
 """
 

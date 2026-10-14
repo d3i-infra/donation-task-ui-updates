@@ -1,6 +1,7 @@
 {
   "platform_info": {
     "name": "e2etest",
+    "consent_layout": "single_page",
     "filetypes": [
       "zip"
     ],

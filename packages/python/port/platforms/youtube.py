@@ -23,7 +23,8 @@ Platform info::
         "filetypes": ["json", "html", "csv"],
         "languages": ["en", "nl"],
         "description": "Handles DDPs in both English and Dutch. Both JSON and HTML formats are supported for watch and search histories. Comments and subscriptions are always extracted in CSV format. Tested for Dutch DDPs with both JSON and HTML formats. English DDPs have not yet been tested. If you find anything wrong with this script, report to datadonation@uu.nl and it will be fixed!",
-        "time_last_tested": "22-06-2026"
+        "time_last_tested": "22-06-2026",
+        "consent_layout": "single_page"
     }
 """
 import json

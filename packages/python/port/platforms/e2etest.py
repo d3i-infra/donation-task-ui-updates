@@ -32,7 +32,8 @@ Platform info::
         "filetypes": ["zip"],
         "languages": ["en", "nl"],
         "description": "Test-only platform for the Playwright e2e suite: the example platform plus a deliberate error trigger. Excluded from release discovery; never deployed to participants.",
-        "time_last_tested": "not yet implemented"
+        "time_last_tested": "not yet implemented",
+        "consent_layout": "single_page"
     }
 """
 import logging

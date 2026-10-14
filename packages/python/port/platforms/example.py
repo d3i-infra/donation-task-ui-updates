@@ -49,7 +49,8 @@ Platform info::
         "languages": ["en", "nl"],
         "description": "Example platform: accepts any zip and returns a table of file statistics. Use this as a starting point when adding a new platform.",
         "time_last_tested": "not yet implemented",
-        "timezone": null
+        "timezone": null,
+        "consent_layout": "single_page"
     }
 """
 import logging

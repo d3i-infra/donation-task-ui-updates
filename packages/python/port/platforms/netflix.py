@@ -24,7 +24,8 @@ Platform info::
         "filetypes": ["csv"],
         "languages": ["en", "nl"],
         "description": "Handles DDPs in English. Supports multi-profile DDPs; the participant selects their profile at runtime. These data donation flows have not been tested yet, if you find anything wrong with them report to datadonation@uu.nl and they will be fixed!",
-        "time_last_tested": "not yet implemented"
+        "time_last_tested": "not yet implemented",
+        "consent_layout": "single_page"
     }
 
 Note: Netflix extractors receive the selected profile name via

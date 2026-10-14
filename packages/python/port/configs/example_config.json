@@ -1,6 +1,7 @@
 {
   "platform_info": {
     "name": "example",
+    "consent_layout": "single_page",
     "filetypes": [
       "zip"
     ],
