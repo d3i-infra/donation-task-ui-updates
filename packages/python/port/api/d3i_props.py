@@ -163,7 +163,7 @@ class ConsentExplainer:
 #: ``CONSENT_LAYOUT_NAMES`` in
 #: packages/data-collector/src/components/consent_form_viz/layouts/layout_names.ts
 #: (test_consent_layouts_match_typescript.py pins the two lists together).
-CONSENT_LAYOUTS: tuple[str, ...] = ("single_page", "compact")
+CONSENT_LAYOUTS: tuple[str, ...] = ("single_page", "compact", "paged")
 
 #: The layout used when a platform configures none.
 DEFAULT_CONSENT_LAYOUT = "single_page"

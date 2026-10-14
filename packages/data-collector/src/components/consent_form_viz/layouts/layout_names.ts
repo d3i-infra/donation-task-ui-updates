@@ -2,7 +2,7 @@
 // of component imports so it can be unit-tested and read by the Python test
 // that pins it to CONSENT_LAYOUTS in packages/python/port/api/d3i_props.py.
 
-export const CONSENT_LAYOUT_NAMES = ['single_page', 'compact'] as const
+export const CONSENT_LAYOUT_NAMES = ['single_page', 'compact', 'paged'] as const
 export type ConsentLayoutName = typeof CONSENT_LAYOUT_NAMES[number]
 
 export const DEFAULT_CONSENT_LAYOUT: ConsentLayoutName = 'single_page'

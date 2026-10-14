@@ -3,6 +3,7 @@ import { ConsentLayoutConfig, ConsentLayoutName } from './layout_names'
 import { ConsentLayoutProps } from './types'
 import { SinglePageLayout } from './single_page'
 import { CompactLayout } from './compact'
+import { PagedLayout } from './paged'
 
 // The consent-page layouts (ADR-0047). To add one: a component taking
 // ConsentLayoutProps, its name in CONSENT_LAYOUT_NAMES (layout_names.ts) and in
@@ -10,7 +11,8 @@ import { CompactLayout } from './compact'
 // the Record type makes a missing entry a compile error.
 export const consentLayouts: Record<ConsentLayoutName, ComponentType<ConsentLayoutProps>> = {
   single_page: SinglePageLayout,
-  compact: CompactLayout
+  compact: CompactLayout,
+  paged: PagedLayout
 }
 
 /**

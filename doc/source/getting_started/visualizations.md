@@ -155,6 +155,7 @@ By default the consent page shows every table on one page. A platform can choose
 
 - `"single_page"` (default): every table on one page, in config order.
 - `"compact"`: one table at a time, picked from a menu sorted alphabetically, with previous/next buttons. A note says that sharing covers all tables.
+- `"paged"`: one table per step, in config order, followed by a review step that shows per table how many rows will be shared and how many were deleted. Participants go through every table in order (they cannot skip ahead), can go back to any table they have seen, and only see the share buttons on the review step.
 
 Use one name for every screen size, or set a separate layout for small screens (a frame narrower than 640 px, checked when the consent page opens):
 

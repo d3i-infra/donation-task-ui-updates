@@ -10,8 +10,10 @@ Earlier releases used sequential numbering (#1-#5) matching the upstream
 
 * **Consent-page layouts.** A platform picks how the consent page presents
   its tables with `platform_info.consent_layout`: `single_page` (the default,
-  unchanged) or `compact` (one table at a time from an alphabetically sorted
-  menu, with previous/next), optionally with a different layout for frames
+  unchanged), `compact` (one table at a time from an alphabetically sorted
+  menu, with previous/next) or `paged` (every table in order, no skipping,
+  then a review of rows shared and deleted per table before the share
+  buttons), optionally with a different layout for frames
   narrower than 640 px. Layouts only present the tables: deletions and the
   donated data are the same in every layout (ADR-0047). The config validator
   rejects unknown layout names, and a dev build previews a layout with

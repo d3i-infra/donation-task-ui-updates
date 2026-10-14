@@ -24,6 +24,11 @@ async function openConsentPage(page: Page, layout: string): Promise<void> {
 const FILES = 'Files across uploaded parts';
 const CONTENT = 'Content read from each part';
 
+/** The paged layout's step heading; the browser may put a space before the colon. */
+function stepHeading(page: Page, position: string, title: string) {
+  return page.getByRole('heading', { name: new RegExp(`^${position}\\s*:\\s*${title}$`) });
+}
+
 test('compact shows one table at a time, sorted alphabetically, and still donates every table', async ({ page }) => {
   await openConsentPage(page, 'compact');
   const select = page.getByRole('combobox', { name: 'Select a table' });
@@ -67,4 +72,52 @@ test('single_page shows every table without a selector', async ({ page }) => {
   await expect(page.getByText(FILES, { exact: true })).toBeVisible();
   await expect(page.getByText(CONTENT, { exact: true })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Select a table' })).toHaveCount(0);
+});
+
+test('paged goes through every table in order before the review, and donates every table', async ({ page }) => {
+  await openConsentPage(page, 'paged');
+  const share = page.getByText('Yes, share for research', { exact: true });
+  const next = page.getByRole('button', { name: 'Next table' });
+
+  // Step 1 is the first table in config order; two tables plus the review make three steps.
+  await expect(stepHeading(page, 'Step 1 of 3', FILES)).toBeVisible();
+  await expect(page.getByText(CONTENT, { exact: true })).toHaveCount(0);
+  await expect(share).toHaveCount(0);
+  // Previous and next are shown above and below the table.
+  await expect(next).toHaveCount(2);
+
+  // Delete every row of the first table on its own page.
+  await page.locator('#selectAll').click();
+  await page.getByText(/^Delete/).first().click();
+
+  // The top Next button moves on without scrolling down.
+  await next.first().click();
+  await expect(stepHeading(page, 'Step 2 of 3', CONTENT)).toBeFocused();
+  await expect(share).toHaveCount(0);
+
+  // From the last table, next leads to the review.
+  await page.getByRole('button', { name: 'Review and share' }).first().click();
+  await expect(stepHeading(page, 'Step 3 of 3', 'Review and share')).toBeFocused();
+  await expect(page.getByText('Rows shared: 0 · Rows deleted: 4')).toBeVisible();
+  await expect(page.getByText('If you choose to share, all 2 tables above are shared, without the rows you deleted.')).toBeVisible();
+
+  // Changes happen on the table's own page: the review links back to it.
+  await page.getByRole('button', { name: `Go to table: ${FILES}` }).click();
+  await expect(stepHeading(page, 'Step 1 of 3', FILES)).toBeFocused();
+  await expect(share).toHaveCount(0);
+  await next.first().click();
+  await page.getByRole('button', { name: 'Review and share' }).first().click();
+
+  const submission = new Promise<string | null>((resolve) => {
+    page.route('**/data-submission', async (route) => {
+      await route.fulfill({ json: { ok: true } });
+      resolve(route.request().postData());
+    });
+  });
+  await share.click();
+  const donated = JSON.parse(JSON.parse((await submission)!).data);
+  const membership = donated.find((t: any) => 'e2etest_multifile_membership' in t);
+  const preview = donated.find((t: any) => 'e2etest_multifile_content_preview' in t);
+  expect(membership['deleted row count']).toEqual('4');
+  expect(preview['e2etest_multifile_content_preview'].length).toBeGreaterThan(0);
 });
