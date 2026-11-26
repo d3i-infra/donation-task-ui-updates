@@ -107,8 +107,29 @@ def file_stats_to_df(reader: ZipArchiveReader, errors: Counter) -> pd.DataFrame:
               "title": {"en": "File names", "nl": "Bestandsnamen"},
               "type": "wordcloud",
               "textColumn": "basename"
+            },
+            {
+              "title": {"en": "Files per year", "nl": "Bestanden per jaar"},
+              "type": "bar",
+              "display": "filtered",
+              "group": {"column": "date_modified", "dateFormat": "year"},
+              "values": [{"label": "Files"}]
+            },
+            {
+              "title": {"en": "Size over time", "nl": "Grootte in de tijd"},
+              "type": "line",
+              "display": "highlight",
+              "group": {"column": "date_modified", "dateFormat": "year"},
+              "values": [{"column": "size", "aggregate": "sum", "label": "Size"}]
+            },
+            {
+              "title": {"en": "When files were changed", "nl": "Wanneer bestanden zijn gewijzigd"},
+              "type": "calendar",
+              "display": "filtered",
+              "dateColumn": "date_modified"
             }
-          ]
+          ],
+          "date_columns": {"date_modified": {"encoding": "iso-8601"}}
         }
     """
     return example.file_stats_to_df(reader, errors)

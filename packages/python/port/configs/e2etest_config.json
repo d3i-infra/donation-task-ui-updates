@@ -53,6 +53,51 @@
           },
           "type": "wordcloud",
           "textColumn": "basename"
+        },
+        {
+          "title": {
+            "en": "Files per year",
+            "nl": "Bestanden per jaar"
+          },
+          "type": "bar",
+          "display": "filtered",
+          "group": {
+            "column": "date_modified",
+            "dateFormat": "year"
+          },
+          "values": [
+            {
+              "label": "Files"
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Size over time",
+            "nl": "Grootte in de tijd"
+          },
+          "type": "line",
+          "display": "highlight",
+          "group": {
+            "column": "date_modified",
+            "dateFormat": "year"
+          },
+          "values": [
+            {
+              "column": "size",
+              "aggregate": "sum",
+              "label": "Size"
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "When files were changed",
+            "nl": "Wanneer bestanden zijn gewijzigd"
+          },
+          "type": "calendar",
+          "display": "filtered",
+          "dateColumn": "date_modified"
         }
       ],
       "extractor": "file_stats_to_df",
@@ -65,6 +110,11 @@
           "size": "Uncompressed file size in bytes.",
           "compressed_size": "Compressed size in bytes as stored in the zip.",
           "date_modified": "ISO 8601 timestamp of the file's last-modified date recorded in the zip."
+        }
+      },
+      "date_columns": {
+        "date_modified": {
+          "encoding": "iso-8601"
         }
       }
     }

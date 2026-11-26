@@ -19,14 +19,16 @@ export default defineConfig({
    * tests/layouts.spec.ts, which needs its two tables) are kept off both of
    * those, and off the default run too — testMatch narrows it to run ONLY
    * those specs, so a future spec file added to tests/ doesn't accidentally
-   * start running under VITE_PLATFORM=e2etest_multifile too. */
+   * start running under VITE_PLATFORM=e2etest_multifile too. The figures
+   * spec (charts and the calendar, which need a declared date column) runs
+   * only under e2etest, whose config carries them. */
   testMatch: process.env.VITE_PLATFORM === 'e2etest_multifile' ? ['**/multifile.spec.ts', '**/layouts.spec.ts'] : undefined,
   testIgnore:
     process.env.VITE_PLATFORM === 'e2etest'
-      ? ['**/donation.spec.ts', '**/localization.spec.ts', '**/multifile.spec.ts', '**/help.spec.ts', '**/explainer.spec.ts', '**/layouts.spec.ts', '**/table.spec.ts']
+      ? ['**/donation.spec.ts', '**/localization.spec.ts', '**/multifile.spec.ts', '**/help.spec.ts', '**/explainer.spec.ts', '**/layouts.spec.ts', '**/table.spec.ts', '**/filters.spec.ts']
       : process.env.VITE_PLATFORM === 'e2etest_multifile'
       ? []
-      : ['**/error-flow.spec.ts', '**/multifile.spec.ts', '**/layouts.spec.ts'],
+      : ['**/error-flow.spec.ts', '**/multifile.spec.ts', '**/layouts.spec.ts', '**/figures.spec.ts'],
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

@@ -43,7 +43,8 @@ runtime in `packages/python` (Poetry).
   platform selects the spec set (`playwright.config.ts`):
   `VITE_PLATFORM=example` runs the default donation + localization suite,
   `VITE_PLATFORM=e2etest` runs the error-flow suite (the example platform plus a
-  fault-injection trigger), and `VITE_PLATFORM=e2etest_multifile` runs the multi-file
+  fault-injection trigger) and the figures suite (`tests/figures.spec.ts`: charts and the
+  calendar on a declared date column), and `VITE_PLATFORM=e2etest_multifile` runs the multi-file
   upload suite (`tests/multifile.spec.ts`). Neither test platform is releasable —
   `release.sh` rejects both explicitly and excludes their modules/configs from the
   production wheel (ADR-0004).
