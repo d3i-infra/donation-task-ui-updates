@@ -1,4 +1,4 @@
-import { extractUrlDomain, getTableColumn, tokenize } from './util'
+import { decodeHtmlEntities, extractUrlDomain, getTableColumn, tokenize } from './util'
 import { TextVisualizationData, TextVisualization, ScoredTerm, Table } from '../types'
 
 interface VocabularyStats {
@@ -23,21 +23,53 @@ export async function prepareTextData (table: Table, visualization: TextVisualiz
   return visualizationData
 }
 
+/**
+ * The terms over every row, each also carrying `selectedValue`: its value over the rows
+ * `selected` marks only (display: "highlight", ADR-0048). The terms themselves stay those of
+ * the whole table, so the cloud keeps its layout while the participant filters.
+ */
+export async function prepareHighlightedTextData (
+  table: Table,
+  visualization: TextVisualization,
+  selected: Uint8Array
+): Promise<TextVisualizationData> {
+  const visualizationData = await prepareTextData(table, visualization)
+  if (visualizationData.topTerms.length === 0) return visualizationData
+
+  const texts = getTableColumn(table, visualization.textColumn)
+  const values = visualization.valueColumn != null ? getTableColumn(table, visualization.valueColumn) : null
+  const vocabulary = getVocabulary(texts, values, visualization, selected)
+  for (const term of visualizationData.topTerms) term.selectedValue = vocabulary[term.text]?.value ?? 0
+  visualizationData.highlighted = true
+  return visualizationData
+}
+
+/** The terms a cell counts towards, as the word cloud reads it: HTML entities decoded, then
+ *  split into words and emoji when `tokenize` is set. A `url_domain` cloud splits on whitespace
+ *  only, since its tokens are URLs. */
+export function cellTerms (text: string, visualization: TextVisualization): string[] {
+  if (visualization.extract === 'url_domain') {
+    const urls = visualization.tokenize === true ? decodeHtmlEntities(text).split(/\s+/).filter((t) => t !== '') : [decodeHtmlEntities(text)]
+    return urls.map(extractUrlDomain)
+  }
+  return visualization.tokenize === true ? tokenize(text) : [decodeHtmlEntities(text)]
+}
+
 function getVocabulary (
   texts: string[],
   values: string[] | null,
-  visualization: TextVisualization
+  visualization: TextVisualization,
+  selected?: Uint8Array
 ): Record<string, VocabularyStats> {
   const vocabulary: Record<string, VocabularyStats> = {}
 
   for (let i = 0; i < texts.length; i++) {
     if (texts?.[i] == null) continue
-    const text = texts[i]
-    const tokens = visualization.tokenize != null && visualization.tokenize ? tokenize(text) : [text]
+    if (selected !== undefined && selected[i] !== 1) continue
+    const tokens = cellTerms(texts[i], visualization)
 
     const seen = new Set<string>()
-    for (let token of tokens) {
-      if (visualization.extract === 'url_domain') token = extractUrlDomain(token)
+    for (const token of tokens) {
       if (vocabulary[token] === undefined) vocabulary[token] = { value: 0, docFreq: 0 }
       if (!seen.has(token)) {
         vocabulary[token].docFreq += 1

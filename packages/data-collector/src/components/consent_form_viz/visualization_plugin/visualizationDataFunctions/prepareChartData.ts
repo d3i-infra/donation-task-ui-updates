@@ -1,6 +1,6 @@
-import { formatDate, getTableColumn, resolveDisplayTimezone } from './util'
-import { interpretTimestamp, wallClockInZone, isEmptyCell, Interpretation } from './interpretTimestamp'
-import { Table, TickerFormat, ChartVisualizationData, ChartVisualization, AxisSettings } from '../types'
+import { formatDate, getTableColumn, resolveDateFormat } from './util'
+import { wallClockColumn } from './wallClockColumn'
+import { Table, TickerFormat, ChartVisualizationData, ChartVisualization, AxisSettings, DateFormat, SELECTED_SUFFIX } from '../types'
 
 export async function prepareChartData (
   table: Table,
@@ -8,8 +8,64 @@ export async function prepareChartData (
 ): Promise<ChartVisualizationData> {
   if (table.body.rows.length === 0) return { type: visualization.type, xKey: '', xLabel: '', yKeys: {}, data: [], unplotted: 0 }
 
-  const { aggregate, unplotted } = aggregateData(table, visualization)
-  return createVisualizationData(table, visualization, aggregate, unplotted)
+  const { aggregate, unplotted, dateFormat } = aggregateData(table, visualization)
+  const visualizationData = createVisualizationData(table, visualization, aggregate, unplotted)
+  if (dateFormat !== undefined) visualizationData.dateFormat = dateFormat
+  return visualizationData
+}
+
+/**
+ * The chart over every row, with each data point also carrying `<yKey>__selected`: the same
+ * aggregate over the rows `selected` marks (display: "highlight", ADR-0048). Both use the
+ * buckets of the whole table, so a highlighted part always sits on a bar or point shown.
+ */
+export async function prepareHighlightedChartData (
+  table: Table,
+  visualization: ChartVisualization,
+  selected: Uint8Array
+): Promise<ChartVisualizationData> {
+  const visualizationData = await prepareChartData(table, visualization)
+  if (visualizationData.data.length === 0) return visualizationData
+
+  const part = await prepareChartData(selectRows(table, selected), withDateFormat(visualization, visualizationData.dateFormat))
+  const partByX = new Map<string, Record<string, any>>()
+  for (const d of part.data) partByX.set(String(d[visualizationData.xKey]), d)
+
+  const yKeys = Object.keys(visualizationData.yKeys)
+  for (const d of visualizationData.data) {
+    const p = partByX.get(String(d[visualizationData.xKey]))
+    for (const key of yKeys) d[key + SELECTED_SUFFIX] = p?.[key] ?? 0
+  }
+  visualizationData.highlighted = true
+  return visualizationData
+}
+
+/** The x value of every row, as the chart buckets it; `placed` is false for a row on no bucket
+ *  (an empty or unreadable date, or a value outside `group.range`). `dateFormat` fixes the
+ *  granularity of a date axis instead of resolving `auto` from these rows. */
+export function chartXValues (
+  table: Table,
+  visualization: ChartVisualization,
+  dateFormat?: DateFormat
+): { groupBy: string[], placed: boolean[] } {
+  const { groupBy, placed } = prepareX(table, withDateFormat(visualization, dateFormat))
+  const range = visualization.group.range
+  if (range !== undefined) {
+    for (let i = 0; i < groupBy.length; i++) {
+      const x = Number(groupBy[i])
+      if (x < range[0] || x > range[1]) placed[i] = false
+    }
+  }
+  return { groupBy, placed }
+}
+
+function withDateFormat (visualization: ChartVisualization, dateFormat: DateFormat | undefined): ChartVisualization {
+  if (dateFormat === undefined || visualization.group.dateFormat === undefined) return visualization
+  return { ...visualization, group: { ...visualization.group, dateFormat } }
+}
+
+function selectRows (table: Table, selected: Uint8Array): Table {
+  return { ...table, body: { rows: table.body.rows.filter((_, i) => selected[i] === 1) } }
 }
 
 function createVisualizationData (
@@ -29,7 +85,6 @@ function createVisualizationData (
       return {
         ...d.values,
         [d.xKey]: d.xValue,
-        __rowIds: d.rowIds,
         __sortBy: d.sortBy
       }
     })
@@ -65,11 +120,14 @@ function initializeVisualizationData (table: Table, visualization: ChartVisualiz
   }
 }
 
-function aggregateData (table: Table, visualization: ChartVisualization): { aggregate: Record<string, PrepareAggregatedData>, unplotted: number } {
+function aggregateData (
+  table: Table,
+  visualization: ChartVisualization
+): { aggregate: Record<string, PrepareAggregatedData>, unplotted: number, dateFormat?: DateFormat } {
   const aggregate: Record<string, PrepareAggregatedData> = {}
 
-  const { groupBy, xSortable, unplotted, placed } = prepareX(table, visualization)
-  const rowIds = table.body.rows.map((row) => row.id)
+  const { groupBy, xSortable, unplotted, placed, dateFormat } = prepareX(table, visualization)
+  const nRows = table.body.rows.length
   const xKey = visualization.group.column
 
   const anyAddZeroes = visualization.values.some((value) => value.addZeroes === true)
@@ -77,7 +135,6 @@ function aggregateData (table: Table, visualization: ChartVisualization): { aggr
     for (const [uniqueValue, sortby] of Object.entries(xSortable)) {
       aggregate[uniqueValue] = {
         sortBy: sortby,
-        rowIds: {},
         xKey,
         xValue: uniqueValue,
         values: {}
@@ -103,7 +160,7 @@ function aggregateData (table: Table, visualization: ChartVisualization): { aggr
     const addZeroes = value.addZeroes ?? false
     const groupSummary: Record<string, { n: number, sum: number }> = {}
 
-    for (let i = 0; i < rowIds.length; i++) {
+    for (let i = 0; i < nRows; i++) {
       // loop over rows of table
       if (placed[i] === false) continue
 
@@ -133,15 +190,11 @@ function aggregateData (table: Table, visualization: ChartVisualization): { aggr
       if (aggregate[xValue] === undefined) {
         aggregate[xValue] = {
           sortBy: sortBy,
-          rowIds: {},
           xKey,
           xValue: String(xValue),
           values: {}
         }
       }
-
-      if (aggregate[xValue].rowIds[group] === undefined) aggregate[xValue].rowIds[group] = []
-      aggregate[xValue].rowIds[group].push(rowIds[i])
 
       if (aggregate[xValue].values[group] === undefined) aggregate[xValue].values[group] = 0
       if (aggFun === 'count' || aggFun === 'count_pct') aggregate[xValue].values[group] += 1
@@ -170,13 +223,13 @@ function aggregateData (table: Table, visualization: ChartVisualization): { aggr
     })
   }
 
-  return { aggregate, unplotted }
+  return { aggregate, unplotted, dateFormat }
 }
 
 function prepareX (
   table: Table,
   visualization: ChartVisualization
-): { groupBy: string[], xSortable: Record<string, string | number> | null, unplotted: number, placed: boolean[] } {
+): { groupBy: string[], xSortable: Record<string, string | number> | null, unplotted: number, placed: boolean[], dateFormat?: DateFormat } {
   const column = visualization.group.column
   const raw = getTableColumn(table, column)
   if (raw.length === 0) {
@@ -187,32 +240,16 @@ function prepareX (
   let xSortable: Record<string, string | number> | null = null // map x values to sortable values
   let unplotted = 0
   const placed = new Array<boolean>(raw.length).fill(true)
+  let dateFormat: DateFormat | undefined
 
   // ADD CODE TO TRANSFORM TO DATE, BUT THEN ALSO KEEP AN INDEX BASED ON THE DATE ORDER
   if (visualization.group.dateFormat !== undefined) {
-    // A column with no declared spec is never guessed at (ADR-0043): every non-empty row is
-    // unplotted, handled explicitly here (empty cells still report `empty`, via the same check
-    // interpretTimestamp itself uses) rather than by fabricating a `{ encoding: [] }` sentinel
-    // spec the schema forbids (ts-idiom-merged T49).
-    const spec = table.dateColumns?.[column]
-    const zone = resolveDisplayTimezone(table.displayTimezone)
-    const ctx = { locale: table.dateLocale }
-    const wall: Array<number | null> = new Array(raw.length)
-    for (let i = 0; i < raw.length; i++) {
-      const r: Interpretation = spec !== undefined
-        ? interpretTimestamp(raw[i], spec, ctx)
-        : (isEmptyCell(raw[i]) ? { status: 'empty' } : { status: 'unsupported' })
-      if (r.status === 'instant') {
-        wall[i] = wallClockInZone(r.epochMs, zone)
-      } else if (r.status === 'local') {
-        wall[i] = r.wallClockMs
-      } else {
-        wall[i] = null
-        placed[i] = false
-        if (r.status !== 'empty') unplotted++
-      }
-    }
-    ;[groupBy, xSortable] = formatDate(wall, visualization.group.dateFormat)
+    const read = wallClockColumn(table, raw, column)
+    const wall = read.wall
+    unplotted = read.unplotted
+    for (let i = 0; i < wall.length; i++) if (wall[i] === null) placed[i] = false
+    dateFormat = resolveDateFormat(wall, visualization.group.dateFormat)
+    ;[groupBy, xSortable] = formatDate(wall, dateFormat)
   }
 
   if (visualization.group.levels !== undefined) {
@@ -224,14 +261,13 @@ function prepareX (
     }
   }
 
-  return { groupBy, xSortable, unplotted, placed }
+  return { groupBy, xSortable, unplotted, placed, dateFormat }
 }
 
 export interface PrepareAggregatedData {
   xKey: string
   xValue: string
   values: Record<string, number>
-  rowIds: Record<string, string[]>
   sortBy: number | string
   tickerFormat?: TickerFormat
 }

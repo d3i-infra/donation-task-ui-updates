@@ -1,6 +1,6 @@
 import { ReactElement } from 'react'
 import { resolveFlatText } from '../../../../locale/text'
-import { AxisSettings, TickerFormat, ChartVisualizationData } from '../types'
+import { AxisSettings, TickerFormat, ChartVisualizationData, SELECTED_SUFFIX } from '../types'
 
 import {
   ResponsiveContainer,
@@ -14,25 +14,94 @@ import {
   Bar,
   AreaChart,
   Area,
-  Label
+  Label,
+  Cell,
+  ReferenceLine,
+  ReferenceDot
 } from 'recharts'
 
 interface Props {
   visualizationData: ChartVisualizationData
   locale: string
+  // The x values picked in this chart (chips).
+  selectedValues?: string[]
+  // Set for an interactive chart: a click on an x value picks it (ADR-0048).
+  onPick?: (value: string) => void
+  // Names the highlighted series in the tooltip: "<series> (<selectionMsg>)".
+  selectionMsg?: string
 }
+
+// The whole data, drawn faint behind the highlighted part (display: "highlight").
+const BACKGROUND_OPACITY = 0.3
+// Yellow (tertiary), like picked words, calendar cells and the filter pills: the part of the data
+// that matches the filters (display "highlight", drawn over the faint whole) and, in a chart that
+// shows only filtered rows, a picked bar or point.
+const PICKED_COLOR = '#FFCF60'
 
 const margin = { top: 5, right: 5, left: 5, bottom: 15 }
 
-export default function RechartsGraph ({ visualizationData, locale }: Props): ReactElement | null {
+export default function RechartsGraph ({ visualizationData, locale, selectedValues = [], onPick, selectionMsg = '' }: Props): ReactElement | null {
   const xLabel = resolveFlatText(visualizationData.xLabel ?? visualizationData.xKey, locale)
   const tickFormatter = getTickFormatter(Object.values(visualizationData.yKeys))
+  const highlighted = visualizationData.highlighted === true
+  const picked = new Set(selectedValues)
+
+  // A click anywhere over an x value picks it: recharts reports the value under the pointer.
+  const chartProps = {
+    data: visualizationData.data,
+    margin,
+    onClick: onPick == null
+      ? undefined
+      : (state: { activeLabel?: string | number } | null) => {
+          if (state?.activeLabel != null) onPick(String(state.activeLabel))
+        },
+    style: onPick == null ? undefined : { cursor: 'pointer' }
+  }
+
+  // The highlighted part of each series: the same aggregate over the filtered rows only.
+  function selectedName (yKey: AxisSettings): string {
+    return `${getYLabel(yKey)} (${selectionMsg})`
+  }
+
+  // A picked x value on a line or area chart: a yellow rule through it and a yellow dot on each
+  // line, at the value it shows (the highlighted one while a filter is active).
+  function pickedLines (): ReactElement[] {
+    return selectedValues.flatMap((value) => {
+      const d = visualizationData.data.find((row) => String(row[visualizationData.xKey]) === value)
+      return [
+        <ReferenceLine key={`picked ${value}`} x={value} yAxisId='left' stroke={PICKED_COLOR} strokeWidth={3} />,
+        ...(d === undefined
+          ? []
+          : Object.values(visualizationData.yKeys).map((yKey) => (
+            <ReferenceDot
+              key={`picked ${value} ${yKey.id}`}
+              x={value}
+              y={Number(d[highlighted ? yKey.id + SELECTED_SUFFIX : yKey.id] ?? 0)}
+              yAxisId='left'
+              r={6}
+              fill={PICKED_COLOR}
+              stroke='none'
+            />
+          )))
+      ]
+    })
+  }
+
+  // A bar's colour: yellow when its x value is picked, else its series colour.
+  function barCells (color: string): ReactElement[] {
+    return visualizationData.data.map((d) => {
+      const isPicked = picked.has(String(d[visualizationData.xKey]))
+      return <Cell key={String(d[visualizationData.xKey])} fill={isPicked ? PICKED_COLOR : color} />
+    })
+  }
 
   function tooltip (): ReactElement {
     return (
       <Tooltip
         allowEscapeViewBox={{ x: false, y: false }}
         labelStyle={{ marginBottom: '0.5rem' }}
+        // Dark text for every value: a filtered part's own colour is yellow, unreadable on white.
+        itemStyle={{ color: '#222222' }}
         formatter={tickFormatter}
         labelFormatter={(value: string) => `${xLabel}: ${value}`}
         contentStyle={{
@@ -62,6 +131,9 @@ export default function RechartsGraph ({ visualizationData, locale }: Props): Re
     )
   }
 
+  // Spelled out, one entry per series: recharts would also list each highlighted series,
+  // whatever its legendType. A 'plainline' icon reads its dash from the entry's `payload`, so
+  // every entry carries one (without it, rendering the legend throws).
   function legend (): ReactElement {
     return (
       <Legend
@@ -70,6 +142,16 @@ export default function RechartsGraph ({ visualizationData, locale }: Props): Re
         verticalAlign='top'
         iconType='plainline'
         wrapperStyle={{ fontSize: '0.8rem' }}
+        payload={Object.values(visualizationData.yKeys).map((yKey, i) => {
+          const { color, dash } = getLineStyle(i)
+          return {
+            id: yKey.id,
+            value: getYLabel(yKey),
+            type: 'plainline' as const,
+            color,
+            payload: { strokeDasharray: visualizationData.type === 'line' ? dash : '' }
+          }
+        })}
       />
     )
   }
@@ -80,14 +162,16 @@ export default function RechartsGraph ({ visualizationData, locale }: Props): Re
     return resolveFlatText(yKey.label ?? yKey.id, locale)
   }
 
+  const yKeys = Object.values(visualizationData.yKeys)
+
   if (visualizationData.type === 'line') {
     chart = (
-      <LineChart data={visualizationData.data} margin={margin}>
+      <LineChart {...chartProps}>
         {Xaxis(20)}
         {Yaxis()}
         {tooltip()}
         {legend()}
-        {Object.values(visualizationData.yKeys).map((yKey: AxisSettings, i: number) => {
+        {yKeys.map((yKey: AxisSettings, i: number) => {
           const { color, dash } = getLineStyle(i)
           return (
             <Line
@@ -99,24 +183,63 @@ export default function RechartsGraph ({ visualizationData, locale }: Props): Re
               dot={false}
               strokeWidth={2}
               stroke={color}
+              strokeOpacity={highlighted ? BACKGROUND_OPACITY : 1}
               strokeDasharray={dash}
             />
           )
         })}
+        {highlighted && yKeys.map((yKey: AxisSettings, i: number) => {
+          const { dash } = getLineStyle(i)
+          return (
+            <Line
+              key={yKey.id + SELECTED_SUFFIX}
+              yAxisId='left'
+              type='monotone'
+              name={selectedName(yKey)}
+              legendType='none'
+              dataKey={yKey.id + SELECTED_SUFFIX}
+              dot={false}
+              strokeWidth={3}
+              stroke={PICKED_COLOR}
+              strokeDasharray={dash}
+            />
+          )
+        })}
+        {pickedLines()}
       </LineChart>
     )
   }
 
   if (visualizationData.type === 'bar') {
+    // The highlighted bars sit on a hidden second x axis with the same categories, so each lands
+    // exactly on its faint whole-data bar instead of beside it.
     chart = (
-      <BarChart data={visualizationData.data} margin={margin}>
+      <BarChart {...chartProps}>
         {Xaxis(0)}
+        {highlighted && <XAxis xAxisId='selected' dataKey={visualizationData.xKey} hide />}
         {Yaxis()}
         {tooltip()}
         {legend()}
-        {Object.values(visualizationData.yKeys).map((yKey: AxisSettings, i: number) => {
+        {yKeys.map((yKey: AxisSettings, i: number) => {
           const { color } = getLineStyle(i)
-          return <Bar key={yKey.id} yAxisId='left' dataKey={yKey.id} name={getYLabel(yKey)} fill={color} />
+          return (
+            <Bar key={yKey.id} yAxisId='left' dataKey={yKey.id} name={getYLabel(yKey)} fill={color} fillOpacity={highlighted ? BACKGROUND_OPACITY : 1}>
+              {barCells(color)}
+            </Bar>
+          )
+        })}
+        {highlighted && yKeys.map((yKey: AxisSettings) => {
+          return (
+            <Bar
+              key={yKey.id + SELECTED_SUFFIX}
+              xAxisId='selected'
+              yAxisId='left'
+              dataKey={yKey.id + SELECTED_SUFFIX}
+              name={selectedName(yKey)}
+              legendType='none'
+              fill={PICKED_COLOR}
+            />
+          )
         })}
       </BarChart>
     )
@@ -124,17 +247,44 @@ export default function RechartsGraph ({ visualizationData, locale }: Props): Re
 
   if (visualizationData.type === 'area') {
     chart = (
-      <AreaChart data={visualizationData.data} margin={margin}>
+      <AreaChart {...chartProps}>
         {Xaxis(20)}
         {Yaxis()}
         {tooltip()}
         {legend()}
-        {Object.values(visualizationData.yKeys).map((yKey: AxisSettings, i: number) => {
+        {yKeys.map((yKey: AxisSettings, i: number) => {
           const { color } = getLineStyle(i)
           return (
-            <Area key={yKey.id} yAxisId='left' dataKey={yKey.id} name={getYLabel(yKey)} fill={color} type='monotone' />
+            <Area
+              key={yKey.id}
+              yAxisId='left'
+              dataKey={yKey.id}
+              name={getYLabel(yKey)}
+              fill={color}
+              stroke={color}
+              fillOpacity={highlighted ? BACKGROUND_OPACITY / 2 : 0.6}
+              strokeOpacity={highlighted ? BACKGROUND_OPACITY : 1}
+              type='monotone'
+            />
           )
         })}
+        {highlighted && yKeys.map((yKey: AxisSettings) => {
+          return (
+            <Area
+              key={yKey.id + SELECTED_SUFFIX}
+              yAxisId='left'
+              dataKey={yKey.id + SELECTED_SUFFIX}
+              name={selectedName(yKey)}
+              legendType='none'
+              fill={PICKED_COLOR}
+              fillOpacity={0.8}
+              stroke={PICKED_COLOR}
+              strokeWidth={2}
+              type='monotone'
+            />
+          )
+        })}
+        {pickedLines()}
       </AreaChart>
     )
   }

@@ -1,7 +1,7 @@
 import { ReactElement, KeyboardEvent } from 'react'
 import { PropsUISearchBar } from './types'
 
-export const SearchBar = ({ search, onSearch, placeholder }: PropsUISearchBar): ReactElement => {
+export const SearchBar = ({ search, onSearch, placeholder, inputId }: PropsUISearchBar): ReactElement => {
   function handleKeyPress (event: KeyboardEvent<HTMLInputElement>): void {
     if (event.key === 'Enter') {
       event.preventDefault()
@@ -24,6 +24,7 @@ export const SearchBar = ({ search, onSearch, placeholder }: PropsUISearchBar): 
           <path strokeLinecap='round' strokeLinejoin='round' d='m21 21-5.2-5.2M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15Z' />
         </svg>
         <input
+          id={inputId}
           className={`text-grey1 font-body bg-white pl-10 pr-3 w-full border-2 border-solid border-primary shadow-sm
           rounded-lg h-44px`}
           placeholder={placeholder ?? ''}

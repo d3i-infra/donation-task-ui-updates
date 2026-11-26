@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, useEffect, ReactElement } from "react"
+import { useCallback, useId, useMemo, useState, useEffect, ReactElement } from "react"
 import TextBundle from "@eyra/feldspar"
 import { resolveAll } from "../../locale/text"
 import { 
@@ -8,6 +8,8 @@ import { Figure } from "./visualization_plugin/figure"
 import { Table } from "./table"
 import { SearchBar } from "./search_bar"
 import { searchRows } from "./search_rows"
+import { FilterChip, filterMask, keepRows, maskAt, rowPositions, toggleChip } from "./filters"
+import { FilterChips } from "./filter_chips"
 import { buildCellDisplay } from "./cell_display"
 import { resolveDisplayTimezone } from "./visualization_plugin/visualizationDataFunctions/util"
 import { zTable, Table as ValidatedTable } from "./visualization_plugin/types"
@@ -25,8 +27,12 @@ interface TableContainerProps {
 
 export const TableContainer = ({ id, table, updateTable, locale }: TableContainerProps): ReactElement => {
   const tableVisualizations = table.visualizations != null ? table.visualizations : []
-  const [searchFilterIds, setSearchFilterIds] = useState<Set<string>>()
+  // The typed search (ADR-0048): the text as typed, and its debounced match over originalBody.
   const [search, setSearch] = useState<string>("")
+  const [searchMask, setSearchMask] = useState<Uint8Array>()
+  // The picks made in this table's figures.
+  const [chips, setChips] = useState<FilterChip[]>([])
+  const searchInputId = useId()
   const text = useMemo(() => getTranslations(locale), [locale])
 
   // Search sees a date cell as the participant does, so it builds the same display as the table.
@@ -41,27 +47,66 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      const ids = searchRows(table.originalBody.rows, search, cellDisplay)
-      setSearchFilterIds(ids)
+      setSearchMask(searchRows(table.originalBody.rows, search, cellDisplay))
     }, 300)
     return () => clearTimeout(timer)
   }, [search, table.originalBody.rows, cellDisplay])
 
-  const searchedTable = useMemo(() => {
-    if (searchFilterIds === undefined) return table
-    const filteredRows = table.body.rows.filter((row) => searchFilterIds.has(row.id))
-    return { ...table, body: { ...table.body, rows: filteredRows } }
-  }, [table, searchFilterIds])
+  // Where each row left after deletions sits in originalBody: what a filter mask is read at.
+  const bodyPositions = useMemo(
+    () => rowPositions(table.originalBody.rows, table.body.rows),
+    [table.originalBody.rows, table.body.rows]
+  )
+  const mask = useMemo(
+    () => filterMask(table.originalBody.rows.length, searchMask, chips),
+    [table.originalBody.rows.length, searchMask, chips]
+  )
+  const filterActive = mask !== undefined
 
-  // Validate once per table update and share across figures — previously every
-  // Figure deep-cloned the full table via zod (issue #122). Skipped entirely
+  // The rows that pass every filter: what the table shows, always (ADR-0048).
+  const filteredRows = useMemo(
+    () => (mask === undefined ? table.body.rows : keepRows(table.body.rows, bodyPositions, mask)),
+    [table.body.rows, bodyPositions, mask]
+  )
+  const searchedTable = useMemo(
+    () => (mask === undefined ? table : { ...table, body: { ...table.body, rows: filteredRows } }),
+    [table, mask, filteredRows]
+  )
+
+  // Validate once per table update (a deletion or undo, not a filter change) and share across
+  // figures — previously every Figure deep-cloned the full table via zod (issue #122). Rows
+  // pass through by reference, so the filtered view below is the same rows. Skipped entirely
   // for tables without visualizations.
   const validatedTable: ValidatedTable | null = useMemo(() => {
     if (tableVisualizations.length === 0) return null
-    const result = zTable.safeParse(searchedTable)
+    const result = zTable.safeParse(table)
     if (!result.success) console.error(result.error)
     return result.success ? result.data : null
-  }, [searchedTable, tableVisualizations.length])
+  }, [table, tableVisualizations.length])
+  const validatedFilteredTable: ValidatedTable | null = useMemo(() => {
+    if (validatedTable == null || mask === undefined) return validatedTable
+    return { ...validatedTable, body: { rows: filteredRows } }
+  }, [validatedTable, mask, filteredRows])
+  // display: "highlight" — one byte per row of validatedTable, 1 for a row that passes.
+  const selected = useMemo(
+    () => (mask === undefined ? undefined : maskAt(mask, bodyPositions)),
+    [mask, bodyPositions]
+  )
+
+  // A figure reports the rows behind a pick as positions in validatedTable's rows, which are
+  // table.body's; `bodyPositions` turns them into positions in originalBody. The figure keeps
+  // the callback of the render it computed from, so the two always describe the same rows.
+  const addChip = useCallback(
+    (figure: number, figureTitle: string, value: string, label: string, rowsInBody: Uint32Array, narrows: boolean) => {
+      const positions = new Uint32Array(rowsInBody.length)
+      for (let i = 0; i < rowsInBody.length; i++) positions[i] = bodyPositions[rowsInBody[i]]
+      setChips((current) => toggleChip(current, { figure, figureTitle, value, label, positions, narrows }))
+    },
+    [bodyPositions]
+  )
+  const removeChip = useCallback((figure: number, value: string) => {
+    setChips((current) => current.filter((c) => !(c.figure === figure && c.value === value)))
+  }, [])
 
   const handleDelete = useCallback(
     (rowIds?: string[]) => {
@@ -74,9 +119,12 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
         }
       }
       if (rowIds.length > 0) {
+        // Deleting every row shown (after all filters) also clears the filters, which
+        // would otherwise show an empty table.
         if (rowIds.length === searchedTable?.body?.rows?.length) {
           setSearch("")
-          setSearchFilterIds(undefined)
+          setSearchMask(undefined)
+          setChips([])
         }
         const deletedRows = [...table.deletedRows, rowIds]
         const newTable = deleteTableRows(table, deletedRows)
@@ -107,34 +155,46 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
       <div className={OVERLAY_STACK}>
         <div className={`${OVERLAY_CONTENT} p-3 md:p-4 lg:p-6`} inert={help.open}>
           <div className="flex flex-wrap ">
-            {/* Below sm the search field gets its own full-width line, so a long
-                title keeps the room it needs and its help button stays with it.
-                Written desktop-first with max-sm: variants: feldspar's styles.css
-                loads after ours, so its plain utilities (flex-col, w-full) would
-                override an sm: variant of the same property. */}
-            <div key="Title" className="flex justify-between items-start gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-2 w-full mb-2">
-              {/* Title4's classes, rendered here so the help button can sit inline after the last word. */}
+            {/* Title4's classes, rendered here so the help button can sit inline after the last word. */}
+            <div key="Title" className="w-full mb-2">
               <HelpTitle
                 title={table.title}
                 button={help.button}
                 className="min-w-0 text-title6 font-title6 sm:text-title5 sm:font-title5 lg:text-title4 lg:font-title4 text-grey1"
               />
-
-              {unfilteredRows > 0 ? (
-                <div className="w-72 shrink-0 max-sm:w-full">
-                  <SearchBar placeholder={text.searchPlaceholder} search={search} onSearch={setSearch} />
-                </div>
-              ) : null}
             </div>
-            <div key="Description" className="flex flex-col w-full mb-2 text-base md:text-lg font-body max-w-2xl">
+            <div key="Description" className="flex flex-col w-full mb-3 text-base md:text-lg font-body max-w-2xl">
               <p>{table.description}</p>
             </div>
+            {/* The filter bar, right above the table it filters: the search across the table's
+                width, with the figures' filter pills under it. */}
+            {unfilteredRows > 0 ? (
+              <div key="Filters" className="flex flex-col items-stretch gap-2 w-full mb-3">
+                <div className="w-full">
+                  <SearchBar placeholder={text.searchPlaceholder} search={search} onSearch={setSearch} inputId={searchInputId} />
+                </div>
+                <div className="min-w-0">
+                  <FilterChips
+                    chips={chips}
+                    onRemove={(chip) => removeChip(chip.figure, chip.value)}
+                    onRemoveFigure={(figure) => setChips((current) => current.filter((c) => c.figure !== figure))}
+                    onClear={() => setChips([])}
+                    shownRows={filteredRows.length}
+                    totalRows={unfilteredRows}
+                    filterActive={filterActive}
+                    searchInputId={searchInputId}
+                    locale={locale}
+                  />
+                </div>
+              </div>
+            ) : null}
             <div key="Table" className="w-full">
               <div className="">
                 <Table
                   table={searchedTable}
                   fullTable={table}
                   search={search}
+                  filterActive={filterActive}
                   unfilteredRows={unfilteredRows}
                   handleDelete={handleDelete}
                   handleUndo={handleUndo}
@@ -152,22 +212,30 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
           tableVisualizations.length > 0 && unfilteredRows > 0 && validatedTable != null ? "" : "hidden"
         }`}
       >
-        {validatedTable != null &&
+        {validatedTable != null && validatedFilteredTable != null &&
           tableVisualizations.map((vs: any, i: number) => {
             return (
               <Figure
                 key={table.id + "_" + String(i)}
                 tableInput={validatedTable}
+                filteredTable={validatedFilteredTable}
+                selected={selected}
                 visualizationInput={vs}
                 locale={locale}
-                handleDelete={handleDelete}
-                handleUndo={handleUndo}
+                selectedValues={chipValues(chips, i)}
+                onAdd={(title, value, label, rowsInBody, narrows) => addChip(i, title, value, label, rowsInBody, narrows)}
+                onRemove={(value) => removeChip(i, value)}
               />
             )
           })}
       </div>
     </div>
   )
+}
+
+// The values picked in one figure, in the order picked.
+function chipValues(chips: readonly FilterChip[], figure: number): string[] {
+  return chips.filter((chip) => chip.figure === figure).map((chip) => chip.value)
 }
 
 function deleteTableRows(table: TableWithContext, deletedRows: string[][]): TableWithContext {

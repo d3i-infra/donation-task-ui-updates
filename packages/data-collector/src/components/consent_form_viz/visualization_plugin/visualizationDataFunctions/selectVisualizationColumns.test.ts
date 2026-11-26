@@ -31,6 +31,16 @@ describe('selectVisualizationColumns', () => {
     expect(projected.id).toBe('tiktok_videos')
   })
 
+  it('keeps only the date column of a calendar', () => {
+    const visualization: VisualizationType = { title: { en: 'when' }, type: 'calendar', dateColumn: 'date' }
+    const projected = selectVisualizationColumns(makeTable(), visualization)
+    expect(projected.head.cells).toEqual(['date'])
+    expect(projected.body.rows).toEqual([
+      { id: 'r1', cells: ['2024-01-01'] },
+      { id: 'r2', cells: ['2024-01-02'] }
+    ])
+  })
+
   it('does not materialize the .COUNT pseudo-column', () => {
     const visualization: VisualizationType = {
       title: { en: 'count per day' },

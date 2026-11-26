@@ -76,11 +76,23 @@ export type Table = z.infer<typeof zTable>
 
 // Visualization Types
 
+// What a figure shows while filters are active (ADR-0048): all data with the filtered part
+// highlighted, or only the filtered rows. Keep in step with VISUALIZATION_DISPLAYS in
+// packages/python/port/helpers/port_config_validator.py
+// (test_visualization_displays_match_typescript.py pins the two lists together).
+export const VISUALIZATION_DISPLAYS = ['highlight', 'filtered'] as const
+export const zVisualizationDisplay = z.enum(VISUALIZATION_DISPLAYS)
+export type VisualizationDisplay = z.infer<typeof zVisualizationDisplay>
+export const DEFAULT_VISUALIZATION_DISPLAY: VisualizationDisplay = 'highlight'
+
 export const zVisualizationProps = z.object({
   title: zTranslatable,
   height: z.number().optional(),
   // Replaces the default help for this visualization type (help_texts.ts).
   help: zTranslatable.optional(),
+  // Whether a click on the figure adds a filter chip (ADR-0048).
+  interactive: z.boolean().optional(),
+  display: zVisualizationDisplay.optional(),
 })
 export type VisualizationProps = z.infer<typeof zVisualizationProps>
 
@@ -105,6 +117,9 @@ export type ChartVisualizationType = z.infer<typeof zChartVisualizationType>
 
 export const zTextVisualizationType = z.enum(["wordcloud"])
 export type TextVisualizationType = z.infer<typeof zTextVisualizationType>
+
+export const zCalendarVisualizationType = z.enum(["calendar"])
+export type CalendarVisualizationType = z.infer<typeof zCalendarVisualizationType>
 
 // Chart Visualizations
 
@@ -159,7 +174,16 @@ export interface ChartVisualizationData {
   xLabel: string | Translatable | undefined
   yKeys: Record<string, AxisSettings>
   unplotted: number
+  // The date granularity the x axis uses, with `auto` resolved. A chip's rows and the
+  // highlighted part are computed with it, so they fall in the buckets shown (ADR-0048).
+  dateFormat?: DateFormat
+  // True when each data point also carries `<yKey>__selected`: the same aggregate over the
+  // filtered rows only (display: "highlight").
+  highlighted?: boolean
 }
+
+// The suffix of the highlighted value next to each y key in ChartVisualizationData.data.
+export const SELECTED_SUFFIX = '__selected'
 
 // Text Visualizations
 
@@ -180,17 +204,47 @@ export interface ScoredTerm {
   text: string
   value: number
   importance: number
-  rowIds?: string[]
+  // The term's value over the filtered rows only (display: "highlight").
+  selectedValue?: number
 }
 
 export interface TextVisualizationData {
   type: TextVisualizationType
   topTerms: ScoredTerm[]
+  highlighted?: boolean
+}
+
+// Calendar Visualizations
+
+// External types (need schema)
+
+// Counts per month, day or hour of a declared date column (ADR-0043), from many years down to
+// hours. Its cells are picks like any other figure's values (ADR-0048).
+export const zCalendarVisualization = zVisualizationProps.extend({
+  type: zCalendarVisualizationType,
+  dateColumn: z.string(),
+})
+export type CalendarVisualization = z.infer<typeof zCalendarVisualization>
+
+// Internal types
+
+// One entry per hour that holds rows, in time order. `hours` are wall-clock milliseconds in the
+// display zone, read as UTC (as formatDate reads them); a day or month is the sum of its hours.
+// Typed arrays: at most one entry per row, a few bytes each, and cheap to send from the worker.
+export interface CalendarVisualizationData {
+  type: CalendarVisualizationType
+  hours: Float64Array
+  counts: Uint32Array
+  // display "highlight": the count among the filtered rows, per hour.
+  selected?: Uint32Array
+  highlighted?: boolean
+  // Rows whose date could not be read.
+  unplotted: number
 }
 
 // Visualization Type union
 
-export type VisualizationData = ChartVisualizationData | TextVisualizationData
+export type VisualizationData = ChartVisualizationData | TextVisualizationData | CalendarVisualizationData
 
-export const zVisualizationType = z.union([zChartVisualization, zTextVisualization])
+export const zVisualizationType = z.union([zChartVisualization, zTextVisualization, zCalendarVisualization])
 export type VisualizationType = z.infer<typeof zVisualizationType>

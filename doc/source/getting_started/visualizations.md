@@ -123,6 +123,33 @@ Every visualization requires:
 - **`type`**: `"bar"`, `"line"`, `"area"`, or `"wordcloud"`.
 - **`height`** *(optional)*: Chart height in pixels.
 - **`help`** *(optional)*: Translation dictionary shown from the help button next to the title. Without it, participants see a default explanation for the visualization type.
+- **`interactive`** *(optional, default `true`)*: Whether participants can click the figure to filter the table. See [Filtering through figures](#filtering-through-figures).
+- **`display`** *(optional, default `"highlight"`)*: What the figure shows while filters are active: `"highlight"` (all data, the filtered part highlighted) or `"filtered"` (only the filtered rows).
+
+### Filtering through figures
+
+Participants can filter a table by clicking its figures: a bar or point of a chart, or a word in a word cloud. Each click adds the value to a pill next to the table's search field, one pill per figure, such as "Filter from ‘File names’: report". Each value in a pill has its own remove button, and clicking the same value in the figure again removes it too. Keyboard and screen-reader users can make the same choices: each figure has a "Choose from a list" button that appears when it receives keyboard focus, and every cell of a calendar is a button.
+
+- Chips from the same figure widen the selection (rows matching any of them) when the figure shows all data, and narrow it (rows matching all of them) when it shows only the filtered rows: a pick is then made within what the figure shows. There, a pick that refines an earlier one replaces it: picking 2021 and then March 2021 leaves the single filter "March 2021". Chips from different figures, and the search text, always narrow it. The search matches each typed word separately, anywhere in the row.
+- The table always shows only the rows that pass every filter. "Delete all N shown" deletes exactly those rows and then clears the search and the chips.
+- Filters never change what is donated: only the rows the participant deletes are left out.
+
+Two settings per visualization control this:
+
+```json
+{
+  "title": {"en": "Most used words", "nl": "Meest gebruikte woorden"},
+  "type": "wordcloud",
+  "textColumn": "message",
+  "interactive": true,
+  "display": "highlight"
+}
+```
+
+- `"interactive": false` turns clicking off for that figure (no chips, no value list). It still follows the filters made elsewhere.
+- `"display": "highlight"` keeps all data in view and highlights the filtered part: charts draw the whole data faintly with the filtered part on top, and a word cloud dims the words none of the filtered rows contain. `"display": "filtered"` redraws the figure from the filtered rows only, including its own picks; a date axis set to `"auto"` may then switch to a finer granularity.
+
+The validator rejects a non-boolean `interactive` and an unknown `display`.
 
 ### Help texts
 
@@ -199,6 +226,22 @@ All three keys are optional. The video is embedded through `youtube-nocookie.com
 - **`tokenize`** *(optional)*: Boolean. Split values into individual tokens.
 - **`valueColumn`** *(optional)*: Numeric column whose values determine word size, instead of row frequency.
 - **`extract`** *(optional)*: Preprocessing shortcut. Currently supports `"url_domain"` to extract the domain from a URL column.
+
+### Calendar visualization (`"calendar"`)
+
+Shows when the rows in the table happened: how many fall in each month, day or hour. The calendar picks the unit that best fits the span of its data, with no manual switch: a row of twelve months per year when the data spans more than three months (or one cell per year when those rows would not fit the figure's height), a calendar of days for each month when it spans more than three days, and otherwise the 24 hours of each day, as four rows of six (night, morning, afternoon, evening) labelled with their clock times. Clicking a month, day or hour filters the table like any other figure ("Filter from 'When you watched videos': March 2021").
+
+With `"display": "filtered"` a pick narrows the calendar's own data, so it zooms in by itself: a picked year opens as its months, a picked month as its days, a picked day as its hours, and removing the pick zooms back out. Each deeper pick replaces the one it refines, so the filter pill always shows just the current period. With `"display": "highlight"` the calendar keeps showing all data and highlights the selection.
+
+- **`dateColumn`**: The column with the timestamps. It must be declared in the table's `date_columns`, like a date-grouped chart; the validator rejects a calendar on an undeclared column.
+
+```json
+{
+  "title": {"en": "When you watched videos", "nl": "Wanneer je video's bekeek"},
+  "type": "calendar",
+  "dateColumn": "Timestamp"
+}
+```
 
 ### Aggregation functions
 

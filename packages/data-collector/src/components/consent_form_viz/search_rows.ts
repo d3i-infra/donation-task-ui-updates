@@ -1,36 +1,43 @@
 import { PropsUITableRow } from './types'
 import { CellDisplay } from './cell_display'
 
-/** Ids of the rows where a cell matches the search, in its raw value or in the text the
- *  participant sees for it; undefined for an empty search. */
-export function searchRows (rows: PropsUITableRow[], search: string, cellDisplay: CellDisplay = []): Set<string> | undefined {
-  if (search.trim() === '') return undefined
+/** The words of a search, each matched on its own (ADR-0048). */
+export function searchTerms (search: string): string[] {
+  return search.split(/\s+/).filter((term) => term !== '')
+}
 
-  // Not sure whether it's better to look for one of the words or exact string.
-  // Now going for exact string. Note that if you change this, you should also change
-  // the highlighting behavior in table.tsx (<Highlighter searchWords.../>)
-  // const query = search.trim().split(/\s+/)
-  const query = [search.trim()]
+/**
+ * One byte per row, 1 where every word of the search appears in some cell of the row, in its
+ * raw value or in the text the participant sees for it; undefined for an empty search. The
+ * words may sit in different cells and in any order.
+ */
+export function searchRows (rows: PropsUITableRow[], search: string, cellDisplay: CellDisplay = []): Uint8Array | undefined {
+  const terms = searchTerms(search)
+  if (terms.length === 0) return undefined
 
-  const regexes: RegExp[] = []
-  for (const q of query) {
-    regexes.push(new RegExp(q.replace(/[-/\\^$*+?.()|[\]{}]/, '\\$&'), 'i'))
-  }
+  // Compiled once, above the row loop (ADR-0035).
+  const regexes = terms.map((term) => new RegExp(term.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&'), 'i'))
 
-  const ids = new Set<string>()
-  for (const row of rows) {
+  const matches = new Uint8Array(rows.length)
+  for (let i = 0; i < rows.length; i++) {
+    const cells = rows[i].cells
+    let all = true
     for (const regex of regexes) {
-      let anyCellMatches = false
-      for (let j = 0; j < row.cells.length; j++) {
-        const cell = row.cells[j]
+      let found = false
+      for (let j = 0; j < cells.length; j++) {
+        const cell = cells[j]
         if (regex.test(cell) || regex.test(cellDisplay[j]?.(cell) ?? '')) {
-          anyCellMatches = true
+          found = true
           break
         }
       }
-      if (anyCellMatches) ids.add(row.id)
+      if (!found) {
+        all = false
+        break
+      }
     }
+    if (all) matches[i] = 1
   }
 
-  return ids
+  return matches
 }

@@ -542,6 +542,79 @@ def test_chart_without_a_dateformat_group_is_unaffected(monkeypatch):
     assert not [e for e in errors if "dateFormat" in e]
 
 
+@pytest.mark.parametrize("date_columns,rejected", [
+    (None, True),
+    ({"col_b": {"encoding": "iso-8601"}}, True),
+    ({"col_a": {"encoding": "iso-8601"}}, False),
+])
+def test_a_calendar_needs_its_date_column_declared(monkeypatch, date_columns, rejected):
+    extra = {"date_columns": date_columns} if date_columns is not None else {}
+    monkeypatch.setattr(
+        "port.helpers.port_config_validator.read_config",
+        lambda platform: {
+            "platform_info": {"name": "example"},
+            "tables": [
+                _table(
+                    visualizations=[
+                        {"title": {"en": "When", "nl": "Wanneer"}, "type": "calendar", "dateColumn": "col_a"}
+                    ],
+                    **extra,
+                )
+            ],
+        },
+    )
+    errors, _ = validate("example")
+    calendar_errors = [e for e in errors if "dateColumn" in e]
+    assert bool(calendar_errors) is rejected
+
+
+# --- a figure's filter settings (ADR-0048) ---------------------------------------
+
+
+def _validate_visualization(monkeypatch, **settings):
+    monkeypatch.setattr(
+        "port.helpers.port_config_validator.read_config",
+        lambda platform: {
+            "platform_info": {"name": "example"},
+            "tables": [
+                _table(
+                    visualizations=[
+                        {
+                            "title": {"en": "Words", "nl": "Woorden"},
+                            "type": "wordcloud",
+                            "textColumn": "col_a",
+                            **settings,
+                        }
+                    ]
+                )
+            ],
+        },
+    )
+    errors, _ = validate("example")
+    return [e for e in errors if ".interactive" in e or ".display" in e]
+
+
+@pytest.mark.parametrize("settings", [
+    {},
+    {"interactive": False},
+    {"interactive": True, "display": "highlight"},
+    {"display": "filtered"},
+])
+def test_known_filter_settings_are_accepted(monkeypatch, settings):
+    assert _validate_visualization(monkeypatch, **settings) == []
+
+
+def test_a_non_boolean_interactive_is_rejected(monkeypatch):
+    errors = _validate_visualization(monkeypatch, interactive="yes")
+    assert len(errors) == 1 and "visualizations[0].interactive" in errors[0]
+
+
+def test_an_unknown_display_is_rejected_naming_the_known_ones(monkeypatch):
+    errors = _validate_visualization(monkeypatch, display="all")
+    assert len(errors) == 1
+    assert "'all'" in errors[0] and "'highlight'" in errors[0] and "'filtered'" in errors[0]
+
+
 def _validate_with_explainer(monkeypatch, explainer):
     monkeypatch.setattr(
         "port.helpers.port_config_validator.read_config",

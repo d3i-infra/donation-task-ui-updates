@@ -35,11 +35,19 @@ const wordcloudHelp = new TextBundle()
   .add('it', 'Queste sono le parole che compaiono più spesso nella tabella qui sopra: più grande è la parola, più spesso è stata usata. Le parole molto comuni come "il" ed "e" sono escluse.')
   .add('es', 'Estas son las palabras que aparecen con más frecuencia en la tabla de arriba: cuanto más grande es la palabra, más veces se ha usado. Se omiten palabras muy comunes como "el" e "y".')
 
+const calendarHelp = new TextBundle()
+  .add('en', 'This calendar shows when the data in the table above was created: the darker a month, day or hour, the more rows fall in it. It shows years, months, days or hours, whichever fits the period your data covers.')
+  .add('nl', 'Deze kalender laat zien wanneer de gegevens in de tabel hierboven zijn ontstaan: hoe donkerder een maand, dag of uur, hoe meer rijen erin vallen. De kalender toont jaren, maanden, dagen of uren, wat het beste past bij de periode die uw gegevens beslaan.')
+  .add('de', 'Dieser Kalender zeigt, wann die Daten in der Tabelle oben entstanden sind: Je dunkler ein Monat, Tag oder eine Stunde, desto mehr Zeilen fallen hinein. Er zeigt Jahre, Monate, Tage oder Stunden, je nachdem, was zum Zeitraum Ihrer Daten passt.')
+  .add('it', 'Questo calendario mostra quando sono stati creati i dati della tabella qui sopra: più scuro è un mese, un giorno o un\'ora, più righe vi rientrano. Mostra anni, mesi, giorni oppure ore, a seconda del periodo coperto dai suoi dati.')
+  .add('es', 'Este calendario muestra cuándo se crearon los datos de la tabla de arriba: cuanto más oscuro es un mes, día u hora, más filas contiene. Muestra años, meses, días u horas, según lo que mejor se ajuste al periodo que abarcan sus datos.')
+
 const figureHelp: Record<VisualizationType['type'], TextBundle> = {
   line: chartHelp,
   bar: chartHelp,
   area: chartHelp,
-  wordcloud: wordcloudHelp
+  wordcloud: wordcloudHelp,
+  calendar: calendarHelp
 }
 
 /** Default help for a consent table; the delete instructions only when the table offers delete. */

@@ -79,6 +79,14 @@ export function formatDate(
   return [formattedDate, sortableDate];
 }
 
+/** The concrete granularity `format` stands for over these timestamps: `auto` resolved, any
+ *  other format unchanged. A chart records it, so a chip's rows and the highlighted part fall
+ *  in the buckets it shows (ADR-0048). */
+export function resolveDateFormat(wallClockMs: Array<number | null>, format: DateFormat, minValues: number = 10): DateFormat {
+  if (format !== "auto") return format;
+  return autoFormatDate(wallClockMs.filter((ms): ms is number => ms !== null), minValues);
+}
+
 function autoFormatDate(dateNumbers: number[], minValues: number): DateFormat {
   const [minTime, maxTime] = getDomain(dateNumbers);
 
@@ -133,9 +141,48 @@ function getDomain(numbers: number[]): [number, number] {
   return [min, max];
 }
 
+// A word: letters, marks and digits, with apostrophes or hyphens inside it ("ain't", "e-mail");
+// the punctuation around it is left out. An emoji: one pictograph with its skin tone, variation
+// selector and zero-width-joined parts, or a flag (two regional indicators).
+const WORD = "[\\p{L}\\p{M}\\p{N}]+(?:['’\\-][\\p{L}\\p{M}\\p{N}]+)*";
+const EMOJI = "\\p{RI}\\p{RI}|\\p{Extended_Pictographic}(?:\\p{EMod}|\\uFE0F|\\u200D\\p{Extended_Pictographic})*";
+const TOKEN = new RegExp(`${EMOJI}|${WORD}`, "gu");
+const HAS_LETTER = /\p{L}/u;
+// Shown as an emoji: not ©, ® or ™, which are pictographs too but read as text.
+const IS_EMOJI = /\p{Emoji_Presentation}|\uFE0F|\p{RI}/u;
+
+/** The words and emoji of a text, as a word cloud counts them. A token of digits alone
+ *  ("2024", "10") is left out, as before; HTML entities are decoded first (decodeHtmlEntities). */
 export function tokenize(text: string): string[] {
-  const tokens = text.split(" ");
-  return tokens.filter((token) => /\p{L}/giu.test(token)); // only tokens with word characters
+  const tokens: string[] = [];
+  for (const match of decodeHtmlEntities(text).matchAll(TOKEN)) {
+    const token = match[0];
+    if (HAS_LETTER.test(token) || IS_EMOJI.test(token)) tokens.push(token);
+  }
+  return tokens;
+}
+
+// The named entities exports carry in practice; numeric ones (&#39; &#x1F600;) are all decoded.
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+  lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”",
+  ndash: "–", mdash: "—", hellip: "…", copy: "©", reg: "®", trade: "™",
+};
+const ENTITY = /&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z]+));/g;
+
+/**
+ * Text with its HTML entities decoded ("ain&#39;t" -> "ain't", "&#x1F600;" -> the emoji). Some
+ * exports (YouTube's HTML Takeout) keep them in the text. The cell itself keeps them (ADR-0042):
+ * this is a reading, for what a figure shows. An unknown or invalid entity stays as written.
+ */
+export function decodeHtmlEntities(text: string): string {
+  if (!text.includes("&")) return text;
+  return text.replace(ENTITY, (entity, dec?: string, hex?: string, name?: string) => {
+    if (name !== undefined) return NAMED_ENTITIES[name] ?? entity;
+    const code = dec !== undefined ? Number.parseInt(dec, 10) : Number.parseInt(hex ?? "", 16);
+    if (!Number.isInteger(code) || code < 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return entity;
+    return String.fromCodePoint(code);
+  });
 }
 
 export function getTableColumn(table: Table, column: string): string[] {
@@ -204,4 +251,139 @@ export function extractUrlDomain(x: string): string {
     domain = x;
   }
   return domain.trim();
+}
+
+// --- Calendar (ADR-0048) -------------------------------------------------------------------
+// The calendar works in wall-clock milliseconds read as UTC, like formatDate. Its keys name one
+// cell: "2021" (a year), "2021-03" (a month), "2021-03-15" (a day) or "2021-03-15T14" (an hour);
+// they are what a chip holds and what selectionRows matches. Date objects stay in this file
+// (ADR-0043).
+
+export type CalendarUnit = "year" | "month" | "day" | "hour";
+
+const HOUR_MS = 60 * 60 * 1000;
+
+export interface CalendarParts {
+  year: number;
+  // 0-11
+  month: number;
+  day: number;
+  hour: number;
+  // 0 = Monday ... 6 = Sunday
+  weekday: number;
+}
+
+export function calendarParts(ms: number): CalendarParts {
+  const date = new Date(ms);
+  return {
+    year: date.getUTCFullYear(),
+    month: date.getUTCMonth(),
+    day: date.getUTCDate(),
+    hour: date.getUTCHours(),
+    weekday: (date.getUTCDay() + 6) % 7,
+  };
+}
+
+/** The start of the hour `ms` falls in. */
+export function hourStart(ms: number): number {
+  return Math.floor(ms / HOUR_MS) * HOUR_MS;
+}
+
+/** Wall-clock milliseconds of the start of a month, day or hour. */
+export function calendarMs(year: number, month: number, day: number = 1, hour: number = 0): number {
+  return Date.UTC(year, month, day, hour);
+}
+
+export function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+}
+
+const pad = (n: number): string => String(n).padStart(2, "0");
+
+export function calendarKey(ms: number, unit: CalendarUnit): string {
+  const p = calendarParts(ms);
+  if (unit === "year") return String(p.year);
+  const month = `${p.year}-${pad(p.month + 1)}`;
+  if (unit === "month") return month;
+  const day = `${month}-${pad(p.day)}`;
+  return unit === "day" ? day : `${day}T${pad(p.hour)}`;
+}
+
+const KEY = /^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:T(\d{2}))?)?)?$/;
+
+/** What a key covers: its unit and [start, end) in wall-clock milliseconds; undefined when the
+ *  key is not one. */
+export function calendarRange(key: string): { unit: CalendarUnit; start: number; end: number } | undefined {
+  const m = KEY.exec(key);
+  if (m == null) return undefined;
+  const year = Number(m[1]);
+  if (m[2] === undefined) return { unit: "year", start: Date.UTC(year, 0, 1), end: Date.UTC(year + 1, 0, 1) };
+  const month = Number(m[2]) - 1;
+  if (m[3] === undefined) return { unit: "month", start: Date.UTC(year, month, 1), end: Date.UTC(year, month + 1, 1) };
+  const day = Number(m[3]);
+  if (m[4] === undefined) return { unit: "day", start: Date.UTC(year, month, day), end: Date.UTC(year, month, day + 1) };
+  const hour = Number(m[4]);
+  return { unit: "hour", start: Date.UTC(year, month, day, hour), end: Date.UTC(year, month, day, hour + 1) };
+}
+
+const labelFormats: Record<CalendarUnit, Intl.DateTimeFormatOptions> = {
+  year: { year: "numeric", timeZone: "UTC" },
+  month: { month: "long", year: "numeric", timeZone: "UTC" },
+  day: { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" },
+  hour: { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" },
+};
+const labelFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** A key as the participant reads it: "2021", "March 2021", "15 March 2021", and an hour as
+ *  its day and range: "15 March 2021, 14:00–15:00". */
+export function calendarLabel(key: string, locale: string): string {
+  const range = calendarRange(key);
+  if (range === undefined) return key;
+  if (range.unit === "hour") {
+    const day = calendarLabel(key.slice(0, 10), locale);
+    return `${day}, ${hourRangeLabel(calendarParts(range.start).hour, locale)}`;
+  }
+  const id = `${locale}|${range.unit}`;
+  let formatter = labelFormatters.get(id);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(locale, labelFormats[range.unit]);
+    labelFormatters.set(id, formatter);
+  }
+  return formatter.format(new Date(range.start));
+}
+
+const nameCache = new Map<string, { months: string[]; weekdays: string[] }>();
+
+/** Short month names (January first) and weekday names (Monday first) in the UI locale. */
+export function calendarNames(locale: string): { months: string[]; weekdays: string[] } {
+  let names = nameCache.get(locale);
+  if (names === undefined) {
+    const month = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+    names = {
+      months: Array.from({ length: 12 }, (_, i) => month.format(new Date(Date.UTC(2021, i, 1)))),
+      // 2021-03-01 was a Monday.
+      weekdays: Array.from({ length: 7 }, (_, i) => weekday.format(new Date(Date.UTC(2021, 2, 1 + i)))),
+    };
+    nameCache.set(locale, names);
+  }
+  return names;
+}
+
+const timeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** The clock time an hour starts at, in the UI locale: "14:00" (24-hour clock). */
+export function hourLabel(hour: number, locale: string): string {
+  let formatter = timeFormatters.get(locale);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
+    timeFormatters.set(locale, formatter);
+  }
+  return formatter.format(new Date(Date.UTC(2000, 0, 1, hour)));
+}
+
+/** The hour as a range of clock times: "14:00–15:00"; the last hour of a day ends at 24:00. */
+export function hourRangeLabel(hour: number, locale: string): string {
+  const end = hour === 23 ? hourLabel(0, locale).replace(/^0?0/, "24") : hourLabel(hour + 1, locale);
+  return `${hourLabel(hour, locale)}\u2013${end}`;
 }

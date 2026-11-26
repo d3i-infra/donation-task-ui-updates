@@ -116,4 +116,6 @@ export interface PropsUISearchBar {
   onSearch: (search: string) => void
   placeholder?: string
   debounce?: number
+  // Lets the filter chips return focus here once the last one is removed (filter_chips.tsx).
+  inputId?: string
 }

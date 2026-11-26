@@ -1,6 +1,6 @@
-import { ReactElement, useEffect, useMemo, useRef } from "react"
+import { ReactElement, useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import cloud from "d3-cloud"
-import stopwords from "./common_stopwords"
+import { cloudWords } from "./cloud_words"
 import { TextVisualizationData } from "../types"
 
 type Word = { text: string; value: number }
@@ -13,24 +13,66 @@ type LayoutCloud = ReturnType<typeof cloud<LayoutWord>>
 interface Props {
   visualizationData: TextVisualizationData
   nWords?: number
+  // The words picked in this cloud (chips), drawn underlined.
+  selectedValues?: string[]
+  // Set for an interactive cloud: a click on a word picks it.
+  onPick?: (word: string) => void
+  // True while any filter narrows the table (a pick here or elsewhere, or the search).
+  filterActive?: boolean
 }
 
 const COLORS = ["#444", "#1E3FCC", "#4272EF", "#CC9F3F", "#FFCF60"] as const
+
+// While a filter is active the cloud has at most three colours, from the app's palette
+// (tailwind.config.js): picked here (tertiary yellow, like the filter chips; also underlined, so
+// a pick never rests on colour alone), in the filtered rows (primary), and in none of them
+// (grey3: display "highlight" only; a "filtered" cloud draws only words from the filtered rows).
+const PICKED_COLOR = "#FFCF60"
+const IN_SELECTION_COLOR = "#4272EF"
+const OUT_OF_SELECTION_COLOR = "#CCCCCC"
 const FONT_FAMILY = "Finador-Bold"
 const FONT_SIZES: [number, number] = [20, 50]
 
-function Wordcloud({ visualizationData, nWords = 100 }: Props): ReactElement | null {
+function Wordcloud({ visualizationData, nWords = 100, selectedValues = [], onPick, filterActive = false }: Props): ReactElement | null {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const svgRef = useRef<SVGSVGElement | null>(null)
 
-  // derive words from visualizationData
-  const words: Word[] = useMemo(() => {
-    if (!visualizationData?.topTerms?.length) return []
-    return visualizationData.topTerms
-      .filter(w => !stopwords.includes(w.text.toLowerCase()))
-      .slice(0, nWords)
-      .map(w => ({ text: w.text, value: w.importance }))
-  }, [visualizationData, nWords])
+  const shown = useMemo(() => cloudWords(visualizationData, nWords), [visualizationData, nWords])
+  // The layout depends only on the words and their weights. In display "highlight" every filter
+  // change brings new data with the same words, so key the layout on the words themselves:
+  // re-running it would cost time and could move words while the participant filters.
+  const wordsKey = shown.map(w => `${w.text}\u0000${w.importance}`).join('\u0001')
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on wordsKey on purpose (above)
+  const words: Word[] = useMemo(() => shown.map(w => ({ text: w.text, value: w.importance })), [wordsKey])
+
+  // Read through refs by the click handlers and the styling, so neither a new pick nor a new
+  // filter re-runs the layout.
+  const onPickRef = useRef(onPick)
+  const styleRef = useRef<() => void>(() => {})
+  // Before the layout effect below, so a word drawn after a new render already sees them.
+  useLayoutEffect(() => {
+    onPickRef.current = onPick
+    styleRef.current = () => {
+    const svg = svgRef.current
+    if (svg == null) return
+    const picked = new Set(selectedValues)
+    const counts = new Map(shown.map(w => [w.text, w.selectedCount]))
+    svg.querySelectorAll<SVGTextElement>("text[data-word]").forEach(t => {
+      const word = t.dataset.word ?? ""
+      const isPicked = filterActive && picked.has(word)
+      t.style.textDecoration = isPicked ? "underline" : ""
+      // Without a filter every word keeps the colour it was drawn with.
+      t.style.fill = !filterActive
+        ? ""
+        : picked.has(word)
+          ? PICKED_COLOR
+          : visualizationData.highlighted === true && counts.get(word) === 0
+            ? OUT_OF_SELECTION_COLOR
+            : IN_SELECTION_COLOR
+    })
+    }
+    styleRef.current()
+  })
 
   useEffect(() => {
     if (!containerRef.current || !svgRef.current || words.length === 0) return
@@ -69,9 +111,15 @@ function Wordcloud({ visualizationData, nWords = 100 }: Props): ReactElement | n
         t.setAttribute("text-anchor", "middle")
         t.setAttribute("transform", `translate(${word.x},${word.y})`)
         t.textContent = word.text
+        t.dataset.word = word.text
+        if (onPickRef.current != null) {
+          t.style.cursor = "pointer"
+          t.addEventListener("click", () => onPickRef.current?.(word.text))
+        }
         g.appendChild(t)
       })
       svg.appendChild(g)
+      styleRef.current()
     }
 
     const render = (w: number, h: number) => {

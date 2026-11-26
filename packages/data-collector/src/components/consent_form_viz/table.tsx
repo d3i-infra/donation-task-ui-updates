@@ -19,18 +19,22 @@ import { TableItems } from "./table_items"
 import { PropsUITableRow } from "./types"
 import { resolveDisplayTimezone } from "./visualization_plugin/visualizationDataFunctions/util"
 import { buildCellDisplay } from "./cell_display"
+import { decodeHtmlEntities } from './visualization_plugin/visualizationDataFunctions/util'
 import { boundsFor, distributeColumnWidths, measureColumns, WIDTH_SAMPLE_ROWS } from './column_widths'
 import { OVERLAY_CONTENT, OVERLAY_STACK, useOverlayPanel } from './overlay_panel'
+import { searchTerms } from './search_rows'
 
 export interface Props {
-  /** The rows to show: the table after search. */
+  /** The rows to show: the table after the search and the figures' filter chips. */
   table: TableWithContext
   /** The whole table, for its row counts. */
   fullTable: TableWithContext
   locale: string
   search: string
+  /** True while the search or a filter chip narrows the rows shown. */
+  filterActive?: boolean
   unfilteredRows: number
-  /** Deletes these rows, or every row shown (after search) when none are given. */
+  /** Deletes these rows, or every row shown (after all filters) when none are given. */
   handleDelete?: (rowIds?: string[]) => void
   handleUndo?: () => void
   pageSize?: number
@@ -48,6 +52,7 @@ export const Table = ({
   fullTable,
   locale,
   search,
+  filterActive = search !== '',
   unfilteredRows,
   handleDelete,
   handleUndo,
@@ -190,7 +195,7 @@ export const Table = ({
   function showFullValue (opener: HTMLElement, column: number, shown: string): void {
     overlay.show(opener, {
       title: headerNames[column],
-      body: <Highlighter searchWords={[search]} autoEscape textToHighlight={shown} highlightClassName='bg-tertiary rounded-sm' />
+      body: <Highlighter searchWords={searchTerms(search)} autoEscape textToHighlight={shown} highlightClassName='bg-tertiary rounded-sm' />
     })
   }
 
@@ -272,11 +277,11 @@ export const Table = ({
                 <tbody>{items.map(renderRow)}</tbody>
               </table>
             </div>
-            {/* Under the table: its size, undo, deleting a search result, and the pages. */}
+            {/* Under the table: its size, undo, deleting what the filters show, and the pages. */}
             <div className='px-3 pb-1 flex flex-wrap items-center justify-between gap-x-4 min-h-[2.5rem]'>
               <div className='flex flex-wrap items-center gap-x-4 gap-y-1 py-2'>
                 <TableItems table={fullTable} searchedTable={table} handleUndo={() => handleUndo?.()} locale={locale} />
-                {table.deleteOption && search !== '' && table.body.rows.length > 0 && (
+                {table.deleteOption && filterActive && table.body.rows.length > 0 && (
                   <button
                     type='button'
                     onClick={() => handleDelete?.()}
@@ -472,7 +477,7 @@ function Cell ({
   // display is '' for an empty value and the formatted text otherwise;
   // null/undefined means the raw cell is shown as it is.
   const shown = display ?? cell
-  const searchWords = useMemo(() => [search], [search])
+  const searchWords = useMemo(() => searchTerms(search), [search])
 
   useLayoutEffect(() => {
     // An expanded value is capped at a few lines; past that it opens in full.
@@ -507,7 +512,8 @@ function Cell ({
             : 'min-w-0 flex-1 whitespace-nowrap overflow-hidden text-ellipsis'}
         >
           {isUrl
-            ? <a href={cell} className='text-primary' target='_blank' rel='noopener noreferrer'>{highlighted}</a>
+            // The link goes where the export meant: "&amp;" in an HTML export's URL is "&".
+            ? <a href={decodeHtmlEntities(cell)} className='text-primary' target='_blank' rel='noopener noreferrer'>{highlighted}</a>
             : highlighted}
         </div>
         {expanded && clamped && (

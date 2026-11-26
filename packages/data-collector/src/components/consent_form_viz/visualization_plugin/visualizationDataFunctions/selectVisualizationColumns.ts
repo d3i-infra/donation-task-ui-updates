@@ -1,4 +1,4 @@
-import { ChartVisualization, TextVisualization, VisualizationType, Table } from '../types'
+import { CalendarVisualization, ChartVisualization, TextVisualization, VisualizationType, Table } from '../types'
 
 /**
  * Project a table down to only the columns the visualization reads, so that
@@ -41,6 +41,10 @@ function visualizationColumns (visualization: VisualizationType): string[] {
     const text = visualization as TextVisualization
     columns.add(text.textColumn)
     if (text.valueColumn !== undefined) columns.add(text.valueColumn)
+  }
+
+  if (visualization.type === 'calendar') {
+    columns.add((visualization as CalendarVisualization).dateColumn)
   }
 
   return Array.from(columns)

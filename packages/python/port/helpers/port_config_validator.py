@@ -60,6 +60,12 @@ DATE_ENCODINGS: tuple[str, ...] = (
     "epoch-seconds", "epoch-micros", "iso-8601", "tiktok", "takeout-html", "meta-html",
 )
 
+#: What a figure may show while filters are active (ADR-0048): all data with the filtered part
+#: highlighted, or only the filtered rows. Keep in step with VISUALIZATION_DISPLAYS in
+#: packages/data-collector/src/components/consent_form_viz/visualization_plugin/types.ts
+#: (test_visualization_displays_match_typescript.py pins the two lists together).
+VISUALIZATION_DISPLAYS: tuple[str, ...] = ("highlight", "filtered")
+
 #: Encodings whose front-end parser reads a declared `utcOffsetMinutes` (interpretTimestamp.ts
 #: `parseIso`/`parseMetaHtml`). The rest (`epoch-seconds`, `epoch-micros`, `tiktok`,
 #: `takeout-html`) always produce or place an instant on their own, so a declared offset is
@@ -475,6 +481,21 @@ def validate(platform: str) -> tuple[list[str], list[str]]:
                 if isinstance(encodings, list) and len(encodings) == 0:
                     errors.append(f"{where}: encoding list must not be empty")
 
+        # 4a. A figure's filter settings (ADR-0048): `interactive` is a boolean and
+        # `display` a known name. The front end falls back to the defaults for a bad
+        # value, so this is where a researcher hears about it.
+        visualizations = entry.get("visualizations")
+        if isinstance(visualizations, list):
+            for vi, viz in enumerate(visualizations):
+                if not isinstance(viz, dict):
+                    continue
+                where = f"{prefix}.visualizations[{vi}]"
+                if "interactive" in viz and not isinstance(viz["interactive"], bool):
+                    errors.append(f"{where}.interactive: must be true or false, got {viz['interactive']!r}")
+                if "display" in viz and viz["display"] not in VISUALIZATION_DISPLAYS:
+                    names = ", ".join(repr(name) for name in VISUALIZATION_DISPLAYS)
+                    errors.append(f"{where}.display: unknown display {viz['display']!r}; use one of {names}")
+
         # 4b. Date-grouped charts (a visualization whose group.column carries a
         # dateFormat) must declare that column in date_columns (ADR-0043). Without
         # this, the front end's prepareChartData sees an undeclared column, treats
@@ -487,6 +508,17 @@ def validate(platform: str) -> tuple[list[str], list[str]]:
             declared_date_columns = raw_date_columns if isinstance(raw_date_columns, dict) else {}
             for vi, viz in enumerate(visualizations):
                 if not isinstance(viz, dict):
+                    continue
+                if viz.get("type") == "calendar":
+                    # A calendar reads its dateColumn through the same interpreter: an
+                    # undeclared column would show an empty calendar (ADR-0043, ADR-0048).
+                    column = viz.get("dateColumn")
+                    if column not in declared_date_columns:
+                        errors.append(
+                            f"{prefix}.visualizations[{vi}].dateColumn: column {column!r} is not "
+                            f"declared in date_columns; add date_columns[{column!r}] = "
+                            f"{{\"encoding\": ...}} to this table's 'Table config::' block"
+                        )
                     continue
                 group = viz.get("group")
                 if not isinstance(group, dict) or group.get("dateFormat") is None:

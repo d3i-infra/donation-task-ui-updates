@@ -1,12 +1,17 @@
 import { VisualizationType, VisualizationData, Table } from '../types'
 import { useEffect, useState } from 'react'
 import { selectVisualizationColumns } from './selectVisualizationColumns'
+import type { Selection } from './selectionRows'
+import type { WorkerInput } from './visualizationDataWorker'
 
 type Status = 'loading' | 'success' | 'error'
 
+/** `selected` (display: "highlight", ADR-0048): one byte per row of `table`, 1 for a row that
+ *  passes the filters; the data then also carries the highlighted part. */
 export default function useVisualizationData (
   table: Table,
-  visualization: VisualizationType
+  visualization: VisualizationType,
+  selected?: Uint8Array
 ): [VisualizationData | undefined, Status] {
   const [visualizationData, setVisualizationData] = useState<VisualizationData>()
   const [status, setStatus] = useState<Status>('loading')
@@ -46,12 +51,40 @@ export default function useVisualizationData (
       setStatus('error')
       worker.terminate()
     }
-    worker.postMessage({ table: selectVisualizationColumns(table, visualization), visualization })
+    const input: WorkerInput = { kind: 'data', table: selectVisualizationColumns(table, visualization), visualization, selected }
+    worker.postMessage(input)
     return () => {
       ignore = true
       worker.terminate()
     }
-  }, [table, visualization])
+  }, [table, visualization, selected])
 
   return [visualizationData, status]
+}
+
+/**
+ * The positions, within `table.body.rows`, of the rows behind one value of a figure (ADR-0048).
+ * Computed on click in its own ephemeral worker over the projected columns (ADR-0032), so a
+ * figure keeps no row lists between clicks.
+ */
+export async function computeSelectionRows (table: Table, visualization: VisualizationType, selection: Selection): Promise<Uint32Array> {
+  return await new Promise((resolve, reject) => {
+    if (window.Worker === undefined) {
+      reject(new Error('Web Workers are not available'))
+      return
+    }
+    const worker = new Worker(
+      new URL('./visualizationDataWorker.ts', import.meta.url), { type: 'module' })
+    worker.onmessage = (e: MessageEvent<{ status: Status, positions?: Uint32Array }>) => {
+      worker.terminate()
+      if (e.data.status === 'success' && e.data.positions !== undefined) resolve(e.data.positions)
+      else reject(new Error('Could not compute the rows of this selection'))
+    }
+    worker.onerror = () => {
+      worker.terminate()
+      reject(new Error('Could not compute the rows of this selection'))
+    }
+    const input: WorkerInput = { kind: 'selection', table: selectVisualizationColumns(table, visualization), visualization, selection }
+    worker.postMessage(input)
+  })
 }

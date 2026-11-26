@@ -1,10 +1,16 @@
-import { VisualizationData, ChartVisualizationData, TextVisualizationData, Table, zVisualizationType } from './types'
-import { memo, useEffect, useMemo, useState, ReactElement } from 'react'
+import {
+  VisualizationData, ChartVisualizationData, TextVisualizationData, Table, zVisualizationType,
+  DEFAULT_VISUALIZATION_DISPLAY, VISUALIZATION_DISPLAYS
+} from './types'
+import { memo, useEffect, useId, useMemo, useState, ReactElement } from 'react'
 
-import useVisualizationData from './visualizationDataFunctions/useVisualizationData'
+import useVisualizationData, { computeSelectionRows } from './visualizationDataFunctions/useVisualizationData'
 
 import RechartsGraph from './figures/recharts_graph'
 import VisxWordcloud from './figures/d3_wordcloud'
+import Calendar from './figures/calendar'
+import { calendarLabel } from './visualizationDataFunctions/util'
+import { cloudWords } from './figures/cloud_words'
 import { largerIcon, smallerIcon } from './zoom_icons'
 import { z } from 'zod'
 import { Loader } from './ui/loader'
@@ -17,22 +23,33 @@ import { defaultFigureHelp } from '../help_texts'
 const doubleTypes = ['wordcloud']
 type ShowStatus = 'hidden' | 'visible' | 'double'
 
-export interface FigureProps {
+// How a figure takes part in filtering the table (ADR-0048).
+interface FilterProps {
+  // The rows that pass every filter (the whole table when none is active), and one byte per row
+  // of the whole table marking them (undefined when none is active).
+  filteredTable: Table
+  selected: Uint8Array | undefined
+  // The values picked in this figure, each a chip under the table's search bar.
+  selectedValues: string[]
+  // A new pick, with the positions in the whole table's rows of the rows behind it, and whether
+  // this figure's picks narrow each other (display "filtered") or widen (display "highlight").
+  // `label` is the value as the chip shows it (a calendar key "2021-03" reads "March 2021").
+  onAdd: (figureTitle: string, value: string, label: string, rowsInBody: Uint32Array, narrows: boolean) => void
+  onRemove: (value: string) => void
+}
+
+export interface FigureProps extends FilterProps {
+  // The whole table: every row not deleted.
   tableInput: Table
   visualizationInput: any
   locale: string
-  handleDelete: (rowIds: string[]) => void
-  handleUndo: () => void
 }
 
-export const Figure = ({
-  tableInput,
-  visualizationInput,
-  locale,
-  handleDelete,
-  handleUndo
-}: FigureProps): ReactElement => {
-  const visualizationValidator = useMemo(() => zVisualizationType.safeParse(visualizationInput), [visualizationInput])
+export const Figure = ({ tableInput, visualizationInput, locale, ...filter }: FigureProps): ReactElement => {
+  const visualizationValidator = useMemo(
+    () => zVisualizationType.safeParse(withValidFilterSettings(visualizationInput)),
+    [visualizationInput]
+  )
 
   if (!visualizationValidator.success) {
     console.error(visualizationValidator.error)
@@ -44,26 +61,52 @@ export const Figure = ({
       table={tableInput}
       visualization={visualizationValidator.data}
       locale={locale}
-      handleDelete={handleDelete}
-      handleUndo={handleUndo}
+      {...filter}
     />
   )
 }
 
-export interface ValidatedFigureProps {
+/** A bad `interactive` or `display` falls back to its default with a logged error, instead of
+ *  failing the whole figure: the validator reports it to the researcher (ADR-0048). */
+function withValidFilterSettings (input: any): any {
+  if (input == null || typeof input !== 'object') return input
+  const { interactive, display, ...rest } = input
+  const out: any = rest
+  if (interactive !== undefined) {
+    if (typeof interactive === 'boolean') out.interactive = interactive
+    else console.error(`visualization ${JSON.stringify(input.title)}: interactive must be true or false`)
+  }
+  if (display !== undefined) {
+    if ((VISUALIZATION_DISPLAYS as readonly unknown[]).includes(display)) out.display = display
+    else console.error(`visualization ${JSON.stringify(input.title)}: unknown display ${JSON.stringify(display)}`)
+  }
+  return out
+}
+
+export interface ValidatedFigureProps extends FilterProps {
   table: Table
   visualization: z.infer<typeof zVisualizationType>
   locale: string
-  handleDelete: (rowIds: string[]) => void
-  handleUndo: () => void
 }
 
 export const FigureComponent = ({
   table,
   visualization,
-  locale
+  locale,
+  filteredTable,
+  selected,
+  selectedValues,
+  onAdd,
+  onRemove
 }: ValidatedFigureProps): ReactElement => {
-  const [visualizationData, status] = useVisualizationData(table, visualization)
+  const interactive = visualization.interactive ?? true
+  const display = visualization.display ?? DEFAULT_VISUALIZATION_DISPLAY
+  // "filtered" draws only the rows that pass; "highlight" draws every row and marks those.
+  const [visualizationData, status] = useVisualizationData(
+    display === 'filtered' ? filteredTable : table,
+    visualization,
+    display === 'highlight' ? selected : undefined
+  )
   const [longLoading, setLongLoading] = useState<boolean>(false)
   const [showStatus, setShowStatus] = useState<ShowStatus>('visible')
   const [resizeLoading, setResizeLoading] = useState<boolean>(false)
@@ -101,7 +144,8 @@ export const FigureComponent = ({
   }
 
   const canDouble = doubleTypes.includes(visualization.type)
-  const { errorMsg, noDataMsg, unplottedMsg, largerMsg, smallerMsg } = useMemo(() => prepareTexts(locale), [locale])
+  const texts = useMemo(() => prepareTexts(locale), [locale])
+  const { errorMsg, noDataMsg, unplottedMsg, largerMsg, smallerMsg } = texts
   const unplottedCount = visualizationData != null && 'unplotted' in visualizationData ? visualizationData.unplotted : 0
   const title = resolveFlatText(visualization.title, locale)
   const help = useHelp({
@@ -111,6 +155,23 @@ export const FigureComponent = ({
     // A figure keeps its height; long help scrolls inside it.
     fit: 'scroll'
   })
+
+  // A pick toggles: a value already picked is removed, a new one adds the rows behind it, found
+  // in the whole table (ADR-0048). In display "highlight" the figure's picks widen the selection;
+  // in "filtered" each pick is made within what the figure shows, so it narrows. `add` is this render's callback, so the rows it maps belong
+  // to the table they were computed on even if a deletion lands meanwhile.
+  function pick (value: string): void {
+    if (selectedValues.includes(value)) {
+      onRemove(value)
+      return
+    }
+    const add = onAdd
+    const dateFormat = visualizationData != null && 'dateFormat' in visualizationData ? visualizationData.dateFormat : undefined
+    computeSelectionRows(table, visualization, { value, dateFormat })
+      .then((rows) => add(title, value, visualization.type === 'calendar' ? calendarLabel(value, locale) : value, rows, display === 'filtered'))
+      .catch((error) => console.error(error))
+  }
+  const onPick = interactive ? pick : undefined
 
   if (visualizationData == null && status === 'loading') {
     if (longLoading) return <Loader />
@@ -146,17 +207,34 @@ export const FigureComponent = ({
             <div
               // ref={ref}
               className='grid relative z-50 w-full pr-1  min-w-[250px]'
-              style={{ gridTemplateRows: String(height) + 'px' }}
+              // A figure has a fixed height; a calendar at least that, more when its view needs it
+              // (months stacked on a phone).
+              style={{ gridTemplateRows: visualization.type === 'calendar' ? `minmax(${height}px, auto)` : String(height) + 'px' }}
             >
               <RenderVisualization
                 visualizationData={visualizationData}
                 fallbackMessage={noDataMsg}
                 loading={resizeLoading}
                 locale={locale}
+                selectedValues={selectedValues}
+                onPick={onPick}
+                filterActive={selected !== undefined}
+                selectionMsg={texts.selectionMsg}
+                height={height}
               />
             </div>
           </div>
         </div>
+        {/* A calendar's cells are buttons themselves: it needs no separate list. */}
+        {onPick != null && visualizationData != null && visualizationData.type !== 'calendar' && (
+          <ValueList
+            visualizationData={visualizationData}
+            selectedValues={selectedValues}
+            onPick={onPick}
+            locale={locale}
+            texts={texts}
+          />
+        )}
       </div>
       {help.panel}
     </div>
@@ -168,12 +246,23 @@ export const RenderVisualization = memo(
     visualizationData,
     fallbackMessage,
     loading,
-    locale
+    locale,
+    selectedValues,
+    onPick,
+    filterActive,
+    selectionMsg,
+    height
   }: {
     visualizationData: VisualizationData | undefined
     fallbackMessage: string
     loading: boolean
     locale: string
+    selectedValues: string[]
+    onPick?: (value: string) => void
+    filterActive: boolean
+    selectionMsg: string
+    // The figure's height (px); a calendar fits its view to it.
+    height: number
   }): ReactElement | null => {
     if (visualizationData == null) return null
 
@@ -184,18 +273,115 @@ export const RenderVisualization = memo(
     if (['line', 'bar', 'area'].includes(visualizationData.type)) {
       const chartVisualizationData: ChartVisualizationData = visualizationData as ChartVisualizationData
       if (chartVisualizationData.data.length === 0) return fallback
-      return <RechartsGraph visualizationData={chartVisualizationData} locale={locale} />
+      return (
+        <RechartsGraph
+          visualizationData={chartVisualizationData}
+          locale={locale}
+          selectedValues={selectedValues}
+          onPick={onPick}
+          selectionMsg={selectionMsg}
+        />
+      )
     }
 
     if (visualizationData.type === 'wordcloud') {
       const textVisualizationData: TextVisualizationData = visualizationData
       if (textVisualizationData.topTerms.length === 0) return fallback
-      return <VisxWordcloud visualizationData={textVisualizationData} />
+      return <VisxWordcloud visualizationData={textVisualizationData} selectedValues={selectedValues} onPick={onPick} filterActive={filterActive} />
+    }
+
+    if (visualizationData.type === 'calendar') {
+      if (visualizationData.hours.length === 0) return fallback
+      return (
+        <Calendar
+          visualizationData={visualizationData}
+          locale={locale}
+          height={height}
+          selectedValues={selectedValues}
+          onPick={onPick}
+          filterActive={filterActive}
+        />
+      )
     }
 
     return null
   }
 )
+
+interface PickableValue {
+  value: string
+  // What the figure shows for it: a bar's height, a word's weight.
+  amount: number
+}
+
+function pickableValues (visualizationData: VisualizationData): PickableValue[] {
+  if (visualizationData.type === 'wordcloud') {
+    return cloudWords(visualizationData).map((word) => ({ value: word.text, amount: word.count }))
+  }
+  if (visualizationData.type === 'calendar') return []
+  const chart = visualizationData
+  const firstKey = Object.keys(chart.yKeys)[0]
+  return chart.data.map((d) => ({ value: String(d[chart.xKey]), amount: Number(d[firstKey] ?? 0) }))
+}
+
+/**
+ * The figure's values as a list of toggle buttons: the keyboard and screen-reader way to pick
+ * what a click in the figure picks (ADR-0048). Folded by default and rendered only when open,
+ * so a long list costs nothing until someone asks for it.
+ */
+function ValueList ({
+  visualizationData, selectedValues, onPick, locale, texts
+}: {
+  visualizationData: VisualizationData
+  selectedValues: string[]
+  onPick: (value: string) => void
+  locale: string
+  texts: ReturnType<typeof prepareTexts>
+}): ReactElement {
+  const [open, setOpen] = useState(false)
+  const listId = useId()
+  const values = useMemo(() => (open ? pickableValues(visualizationData) : []), [open, visualizationData])
+
+  // Visually hidden until it has keyboard focus (or the list is open): mouse and touch users pick
+  // in the figure itself, keyboard and screen-reader users reach the same picks here. It takes no
+  // room while hidden, so every figure keeps its height.
+  return (
+    <div className={open ? 'px-3 pb-3' : ''}>
+      <button
+        type='button'
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen(!open)}
+        className={`items-center gap-1 min-h-[24px] text-label font-label text-grey1 underline cursor-pointer hover:no-underline ${
+          open ? 'flex' : 'sr-only focus:not-sr-only focus:flex focus:mx-3 focus:mb-3'
+        }`}
+      >
+        {open ? texts.hideListMsg : texts.showListMsg}
+      </button>
+      {open && (
+        <ul id={listId} className='mt-2 flex flex-wrap gap-2 max-h-48 overflow-y-auto'>
+          {values.map(({ value, amount }) => {
+            const pressed = selectedValues.includes(value)
+            return (
+              <li key={value}>
+                <button
+                  type='button'
+                  aria-pressed={pressed}
+                  onClick={() => onPick(value)}
+                  className={`min-h-[24px] px-2 rounded border-2 text-label font-label cursor-pointer ${
+                    pressed ? 'border-tertiary bg-tertiary text-grey1' : 'border-grey3 bg-white text-grey1 hover:border-primary'
+                  }`}
+                >
+                  {value} <span className='font-normal'>({amount.toLocaleString(locale)})</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 // Inference gives this its precise key type ({ errorMsg, noDataMsg, unplottedMsg }: string)
 // instead of widening to Record<string, string>, so a misspelt key (e.g. `unplotedMsg`) is a
@@ -231,6 +417,27 @@ function prepareTexts (locale: string) {
       it: 'Mostra più piccolo',
       es: 'Mostrar más pequeño'
     },
+    showList: {
+      en: 'Choose from a list',
+      nl: 'Kies uit een lijst',
+      de: 'Aus einer Liste wählen',
+      it: 'Scegli da un elenco',
+      es: 'Elegir de una lista'
+    },
+    hideList: {
+      en: 'Hide the list',
+      nl: 'Lijst verbergen',
+      de: 'Liste ausblenden',
+      it: 'Nascondi l\'elenco',
+      es: 'Ocultar la lista'
+    },
+    selection: {
+      en: 'filtered',
+      nl: 'gefilterd',
+      de: 'gefiltert',
+      it: 'filtrato',
+      es: 'filtrado'
+    },
     unplotted: {
       en: '{n} rows could not be placed on the time axis',
       nl: '{n} rijen konden niet op de tijdas worden geplaatst',
@@ -245,6 +452,9 @@ function prepareTexts (locale: string) {
     noDataMsg: resolveFlatText(texts.noDataMsg, locale),
     unplottedMsg: resolveFlatText(texts.unplotted, locale),
     largerMsg: resolveFlatText(texts.larger, locale),
-    smallerMsg: resolveFlatText(texts.smaller, locale)
+    smallerMsg: resolveFlatText(texts.smaller, locale),
+    showListMsg: resolveFlatText(texts.showList, locale),
+    hideListMsg: resolveFlatText(texts.hideList, locale),
+    selectionMsg: resolveFlatText(texts.selection, locale)
   }
 }
