@@ -5,7 +5,7 @@ import {
     TableWithContext,
 } from "./types"
 import { Figure } from "./visualizations/figure"
-import { Table } from "./views/table"
+import { tableViews } from "./views"
 import { SearchBar } from "./search_bar"
 import { searchRows } from "./search_rows"
 import { FilterChip, filterMask, keepRows, maskAt, rowPositions, toggleChip } from "./filters"
@@ -140,6 +140,9 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
     updateTable(id, newTable)
   }, [id, table, updateTable])
 
+  // The table's view: how its donated rows are presented (ADR-0050).
+  const View = tableViews[table.view]
+
   const unfilteredRows = table.body.rows.length
 
   const help = useHelp({
@@ -194,7 +197,7 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
             ) : null}
             <div key="Table" className="w-full">
               <div className="">
-                <Table
+                <View
                   table={searchedTable}
                   fullTable={table}
                   search={search}

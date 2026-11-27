@@ -42,7 +42,7 @@ from typing import Any, Callable, Iterator, TypedDict
 
 import pandas as pd
 
-from port.api.d3i_props import CONSENT_LAYOUTS, youtube_video_id
+from port.api.d3i_props import CONSENT_LAYOUTS, TABLE_VIEWS, youtube_video_id
 from port.helpers.table_extractor import load_port_config
 from port.helpers.ui_locale import (
     DEFAULT_UI_LOCALE,
@@ -83,6 +83,7 @@ _REQUIRED_FIELDS: list[tuple[str, type]] = [
 _OPTIONAL_FIELDS: list[tuple[str, type]] = [
     ("visualizations", list),
     ("summary_columns", list),
+    ("view", str),
     ("extractor_kwargs", dict),
     ("variables", list),
     ("documentation", dict),
@@ -499,6 +500,13 @@ def validate(platform: str) -> tuple[list[str], list[str]]:
                     )
                 if isinstance(encodings, list) and len(encodings) == 0:
                     errors.append(f"{where}: encoding list must not be empty")
+
+        # 3b'. view (ADR-0050): a known view name. The front end falls back to the table for an
+        # unknown one, so this is where a researcher hears about it.
+        view = entry.get("view")
+        if isinstance(view, str) and view not in TABLE_VIEWS:
+            names = ", ".join(repr(name) for name in TABLE_VIEWS)
+            errors.append(f"{prefix}.view: unknown view {view!r}; use one of {names}")
 
         # 3c. summary_columns: one or two of the table's own columns, shown by a folded row
         # on a phone (table_cards.tsx).

@@ -11,6 +11,7 @@ export type Text = Translatable | string
 // (DateEncoding was re-exported too but had no consumer here — final review M6.)
 export type { DateColumnSpec } from "./visualizations/types"
 import type { DateColumnSpec } from "./visualizations/types"
+import type { TableViewName } from "./views/view_names"
 import type { z } from "zod"
 import type { zDateColumnSpec } from "./visualizations/types"
 
@@ -44,6 +45,9 @@ export interface PropsUIPromptConsentFormTableViz {
   display_timezone?: string
   // One or two columns a row shows while folded on a phone (table_cards.tsx).
   summary_columns?: string[]
+  // How the table's donated rows are presented (views/view_names.ts, ADR-0050); absent shows
+  // the table.
+  view?: string
 }
 
 export interface PropsUIPromptConsentFormViz {
@@ -79,6 +83,7 @@ export interface TableContext {
   dateLocale?: string
   displayTimezone?: string
   summaryColumns?: string[]
+  view: TableViewName
 }
 
 export type TableWithContext = TableContext & PropsUITable

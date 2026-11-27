@@ -26,6 +26,7 @@ class PropsUIPromptConsentFormTableViz:
         date_locale (Optional[str]): BCP 47 locale the export rendered its dates in (Google, YouTube)
         display_timezone (Optional[str]): IANA zone the consent page displays and buckets in
         summary_columns (Optional[list[str]]): One or two columns a row shows while folded on a phone; None uses the default (first column, first date column)
+        view (Optional[str]): How the table's donated rows are presented, a name from ``TABLE_VIEWS``; None shows the table
 
     Examples::
 
@@ -72,6 +73,7 @@ class PropsUIPromptConsentFormTableViz:
     date_locale: Optional[str] = None
     display_timezone: Optional[str] = None
     summary_columns: Optional[list[str]] = None
+    view: Optional[str] = None
 
     def translate_data_frame(self):
         if isinstance(self.data_frame, pd.DataFrame):
@@ -107,6 +109,8 @@ class PropsUIPromptConsentFormTableViz:
             dict["display_timezone"] = self.display_timezone
         if self.summary_columns:
             dict["summary_columns"] = self.summary_columns
+        if self.view:
+            dict["view"] = self.view
         return dict
 
 
@@ -186,6 +190,16 @@ class PropsUIPromptUploadHelp:
         if self.text:
             dict["text"] = self.text.toDict()
         return dict
+
+
+#: Views a table's donated rows can be presented in (ADR-0050). Keep in step with
+#: ``TABLE_VIEW_NAMES`` in
+#: packages/data-collector/src/components/consent_form_viz/views/view_names.ts
+#: (test_table_views_match_typescript.py pins the two lists together).
+TABLE_VIEWS: tuple[str, ...] = ("table",)
+
+#: The view used when a table configures none.
+DEFAULT_TABLE_VIEW = "table"
 
 
 #: Layouts the consent page can be shown in. Keep in step with

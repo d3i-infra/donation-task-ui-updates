@@ -192,6 +192,19 @@ Use one name for every screen size, or set a separate layout for small screens (
 
 Every layout shares the same tables: participants' deletions and the donated data are the same whichever layout they see. In a development build, add `?consent_layout=compact` to the URL to preview a layout.
 
+### Views
+
+A table's rows can be presented in different ways, called views. Whatever the view, it shows every row that will be donated (at least on demand) and exactly the rows the filters leave, and deleting in it deletes rows. Figures under `visualizations` are separate: they give insight and may show only part of the data. A table chooses its view with `view`:
+
+```json
+{
+  "id": "youtube_watch_history",
+  "view": "table"
+}
+```
+
+Without `view` a table is shown as a table, which is currently the only view. The validator rejects an unknown name; the front end then shows the table.
+
 ### Tables on phones
 
 Below 640 px wide, a table shows its rows as a list of cards instead of columns, so nothing needs scrolling sideways. A folded card shows two lines: a title and, under it, a second line. Tapping a card unfolds it to every other field as label and value, and folds the card that was open before. The bin in a card's corner deletes the row.

@@ -56,6 +56,9 @@ class TableConfig:
         Optional one or two column names a row shows while folded on a phone
         (its card's title and second line). ``None`` uses the default: the
         first column and the first declared date column.
+    view:
+        Optional name of the view the table's donated rows are presented in
+        (``d3i_props.TABLE_VIEWS``, ADR-0050). ``None`` shows the table.
     """
 
     id: str
@@ -69,6 +72,7 @@ class TableConfig:
     date_columns: dict[str, dict[str, Any]] = field(default_factory=dict)
     help: props.Translatable | None = None
     summary_columns: list[str] | None = None
+    view: str | None = None
 
 
 def _build_config(
@@ -113,6 +117,7 @@ def _build_config(
             date_columns=entry.get("date_columns", {}),
             help=props.Translatable(entry["help"]) if entry.get("help") else None,
             summary_columns=entry.get("summary_columns"),
+            view=entry.get("view"),
         ))
     return configs
 
@@ -321,6 +326,7 @@ def run_extraction(reader, errors: Counter, config: list[TableConfig]) -> Extrac
             date_columns=table_cfg.date_columns or None,
             help=table_cfg.help,
             summary_columns=table_cfg.summary_columns,
+            view=table_cfg.view,
         )
         tables.append(table)
 

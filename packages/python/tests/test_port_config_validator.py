@@ -582,6 +582,16 @@ def test_a_calendar_needs_its_date_column_declared(monkeypatch, date_columns, re
     assert bool(calendar_errors) is rejected
 
 
+@pytest.mark.parametrize("view,rejected", [("table", False), ("hologram", True)])
+def test_view_is_a_known_name(monkeypatch, view, rejected):
+    monkeypatch.setattr(
+        "port.helpers.port_config_validator.read_config",
+        lambda platform: {"platform_info": {"name": "example"}, "tables": [_table(view=view)]},
+    )
+    errors, _ = validate("example")
+    assert bool([e for e in errors if ".view:" in e]) is rejected
+
+
 @pytest.mark.parametrize("summary,rejected", [
     (["col_a"], False),
     (["col_a", "col_b"], False),

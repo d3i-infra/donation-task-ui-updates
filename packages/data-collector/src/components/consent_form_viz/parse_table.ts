@@ -1,4 +1,5 @@
 import { resolveText } from "../../locale/text"
+import { pickTableView } from "./views/view_names"
 import { zTable } from "./visualizations/types"
 import {
   TableContext,
@@ -174,5 +175,6 @@ export function parseTable(tableData: PropsUIPromptConsentFormTableViz, locale: 
     dateLocale,
     displayTimezone,
     summaryColumns,
+    view: pickTableView(id, tableData.view),
   }
 }
