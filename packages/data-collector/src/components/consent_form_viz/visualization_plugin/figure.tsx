@@ -185,7 +185,9 @@ export const FigureComponent = ({
   if (showStatus === 'double') height = height * 2
 
   return (
-    <div className={`${OVERLAY_STACK} max-w overflow-hidden  bg-grey6 rounded-md border-[0.2rem] border-grey4`}>
+    // On a phone a figure is flat in the table's card: no side borders or rounding, and a single
+    // line between figures (important: see table_container.tsx).
+    <div className={`${OVERLAY_STACK} max-w overflow-hidden  bg-grey6 rounded-md border-[0.2rem] border-grey4 max-sm:rounded-none! max-sm:border-x-0! max-sm:border-b-0!`}>
       <div className={OVERLAY_CONTENT} inert={help.open}>
         <div className='flex justify-between'>
           <HelpTitle title={title} button={help.button} className='font-bold p-3' />

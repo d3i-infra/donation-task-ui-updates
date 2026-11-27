@@ -18,7 +18,7 @@ Checks performed
    correct types when present.
 5. UI-content locale coverage: every participant-facing text bundle (a table's
    ``title`` / ``description`` / ``help``, each ``headers`` column label, each
-   visualization ``title`` / ``help``, the consent-page explainer's ``title`` /
+   visualization ``title`` / ``help``, the upload help's and the consent-page explainer's ``title`` /
    ``text``) is a locale dict of strings that carries the
    default UI locale.  See ``validate_ui_content``.
 6. Registry cross-check: every ``extractor`` value in ``tables`` exists as a
@@ -82,6 +82,7 @@ _REQUIRED_FIELDS: list[tuple[str, type]] = [
 
 _OPTIONAL_FIELDS: list[tuple[str, type]] = [
     ("visualizations", list),
+    ("summary_columns", list),
     ("extractor_kwargs", dict),
     ("variables", list),
     ("documentation", dict),
@@ -157,6 +158,9 @@ _CONSENT_LAYOUT_FIELDS: tuple[str, ...] = ("default", "small_screen")
 #: Keys allowed in ``platform_info.explainer``.
 _EXPLAINER_FIELDS: tuple[str, ...] = ("title", "text", "video")
 
+#: Keys allowed in ``platform_info.upload_help``.
+_UPLOAD_HELP_FIELDS: tuple[str, ...] = ("title", "text")
+
 
 def _iter_ui_text_bundles(
     tables: list[Any], platform_info: Any = None
@@ -168,16 +172,17 @@ def _iter_ui_text_bundles(
     label, and every visualization ``title`` and ``help``.  The value is yielded as-is — deciding whether
     it is well-formed is the caller's job.
 
-    Of ``platform_info`` only the consent-page ``explainer`` texts are
+    Of ``platform_info`` only the ``explainer`` and ``upload_help`` texts are
     visited: its ``languages`` list is DDP *export* metadata (which language a
     participant's exported files are in) and has nothing to do with which
     locales the UI text carries.
     """
-    explainer = platform_info.get("explainer") if isinstance(platform_info, dict) else None
-    if isinstance(explainer, dict):
-        for field in ("title", "text"):
-            if field in explainer:
-                yield f"platform_info.explainer.{field}", explainer[field]
+    for section in ("explainer", "upload_help"):
+        entry = platform_info.get(section) if isinstance(platform_info, dict) else None
+        if isinstance(entry, dict):
+            for field in ("title", "text"):
+                if field in entry:
+                    yield f"platform_info.{section}.{field}", entry[field]
 
     for i, entry in enumerate(tables):
         if not isinstance(entry, dict):
@@ -412,6 +417,20 @@ def validate(platform: str) -> tuple[list[str], list[str]]:
                 if video is not None and (not isinstance(video, str) or youtube_video_id(video) is None):
                     errors.append("platform_info.explainer.video must be a YouTube video URL or null")
 
+        # 3d'. Optional platform_info.upload_help: overrides for the file-selection page's
+        # help. Its title/text are checked with the other UI texts in step 5.
+        upload_help = platform_info.get("upload_help")
+        if upload_help is not None:
+            if not isinstance(upload_help, dict):
+                errors.append("platform_info.upload_help must be a dict or null")
+            else:
+                unknown = sorted(set(upload_help) - set(_UPLOAD_HELP_FIELDS))
+                if unknown:
+                    errors.append(
+                        f"platform_info.upload_help has unknown key(s) {unknown}; "
+                        f"allowed: {', '.join(_UPLOAD_HELP_FIELDS)}"
+                    )
+
         # 3e. Optional platform_info.consent_layout (ADR-0047): a layout name, or
         # {"default": <name>, "small_screen": <name>}.
         layout = platform_info.get("consent_layout")
@@ -480,6 +499,17 @@ def validate(platform: str) -> tuple[list[str], list[str]]:
                     )
                 if isinstance(encodings, list) and len(encodings) == 0:
                     errors.append(f"{where}: encoding list must not be empty")
+
+        # 3c. summary_columns: one or two of the table's own columns, shown by a folded row
+        # on a phone (table_cards.tsx).
+        summary = entry.get("summary_columns")
+        if isinstance(summary, list):
+            headers = entry.get("headers") or {}
+            if not 1 <= len(summary) <= 2:
+                errors.append(f"{prefix}.summary_columns: give one or two columns, got {len(summary)}")
+            for column in summary:
+                if column not in headers:
+                    errors.append(f"{prefix}.summary_columns: {column!r} is not a column in headers")
 
         # 4a. A figure's filter settings (ADR-0048): `interactive` is a boolean and
         # `display` a known name. The front end falls back to the defaults for a bad

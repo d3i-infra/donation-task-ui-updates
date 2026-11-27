@@ -192,6 +192,21 @@ Use one name for every screen size, or set a separate layout for small screens (
 
 Every layout shares the same tables: participants' deletions and the donated data are the same whichever layout they see. In a development build, add `?consent_layout=compact` to the URL to preview a layout.
 
+### Tables on phones
+
+Below 640 px wide, a table shows its rows as a list of cards instead of columns, so nothing needs scrolling sideways. A folded card shows two lines: a title and, under it, a second line. Tapping a card unfolds it to every other field as label and value, and folds the card that was open before. The bin in a card's corner deletes the row.
+
+By default the title is the table's first column that is not a date, and the second line is the first column declared in `date_columns`, or else the next column. Watch history therefore reads as title and date, and search history as query and date. A table config can choose the columns itself:
+
+```json
+{
+  "id": "youtube_search_history",
+  "summary_columns": ["Query", "Timestamp"]
+}
+```
+
+`summary_columns` takes one or two column names from the table's `headers`; the validator rejects any other.
+
 ### Explaining the donation process
 
 Above the tables, the consent page has a foldable "How does it work?" explanation, closed by default. Its default text explains that only the selected data is shared, that participants can remove items, and that nothing leaves their device until they choose to share. A platform can replace the button label and text, and add a YouTube video, with an `explainer` entry in the `Platform info::` block of its module docstring:
@@ -205,6 +220,19 @@ Above the tables, the consent page has a foldable "How does it work?" explanatio
 ```
 
 All three keys are optional. The video is embedded through `youtube-nocookie.com` (no tracking cookies until it plays). It loads only when the participant opens the explanation, and pauses when they fold it. The validator rejects a `video` that is not a YouTube URL. The host page must allow the nested YouTube frame (no `sandbox` or `frame-src` policy that blocks `youtube-nocookie.com`).
+
+### Help with finding the file
+
+Under the file prompt, the file-selection page has a foldable "Can't find your file?" help, closed by default. Its default text says where downloaded files end up on an iPhone or iPad and on Android, that the file is often a zip with the platform's name and a date, and to keep the page open while the file is processed (on a phone, switching apps or locking the screen can stop it). A platform can replace the label and text with an `upload_help` entry in its `Platform info::` block:
+
+```json
+"upload_help": {
+  "title": {"en": "Can't find your file?", "nl": "Kunt u uw bestand niet vinden?"},
+  "text": {"en": "...", "nl": "..."}
+}
+```
+
+Both keys are optional; the texts are checked like the other UI texts (`en` is required).
 
 ### Chart visualization (`"bar"`, `"line"`, `"area"`)
 

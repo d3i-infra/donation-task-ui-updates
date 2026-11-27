@@ -4,7 +4,8 @@ import * as path from 'path';
 /**
  * Consent-table cells (VITE_PLATFORM=example): columns sized to their content,
  * cut-off rows that expand on click or from their expand button, and a
- * tooltip saying what a click does.
+ * tooltip saying what a click does. Below 640 px the rows are cards instead
+ * (table_cards.tsx); 640 px is the narrowest width with the table.
  */
 
 async function openConsentPage(page: Page, width: number): Promise<void> {
@@ -29,8 +30,8 @@ test('on a wide screen the columns fit their values and rows need no expanding',
   await expect(page.getByRole('button', { name: 'Show full row' })).toHaveCount(0);
 });
 
-test('on a phone a cut-off row expands from a click, and from its button with the keyboard', async ({ page }) => {
-  await openConsentPage(page, 320);
+test('on a narrow screen a cut-off row expands from a click, and from its button with the keyboard', async ({ page }) => {
+  await openConsentPage(page, 640);
   expect(await isCutOff(page, 'hello_world.txt')).toBe(true);
   const toggle = page.getByRole('button', { name: 'Show full row' });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -55,12 +56,38 @@ test('on a phone a cut-off row expands from a click, and from its button with th
 });
 
 test("a row's delete button removes it without expanding it, and Undo brings it back", async ({ page }) => {
-  await openConsentPage(page, 320);
+  await openConsentPage(page, 640);
   await page.getByRole('button', { name: /^Delete row/ }).first().click();
   await expect(page.locator('[data-cell-text]', { hasText: 'hello_world.txt' })).toHaveCount(0);
   await expect(page.getByText('1 deleted')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('button', { name: 'Show full row' })).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('on a phone the rows are an accordion of cards: folded to a summary, unfolded to every field', async ({ page }) => {
+  await openConsentPage(page, 320);
+  await expect(page.locator('table')).toHaveCount(0);
+  const card = page.getByRole('listitem').filter({ hasText: 'hello_world.txt' });
+  // Folded: the title and a second line (no declared date here, so the next column).
+  const toggle = card.getByRole('button', { name: /hello_world\.txt/ }).first();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(card.getByRole('term')).toHaveCount(0);
+
+  // Unfolded: the other fields as label and value.
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  for (const label of ['Size (bytes)', 'Compressed size (bytes)', 'Date modified']) {
+    await expect(card.getByRole('term').getByText(label, { exact: true })).toBeVisible();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+  // The bin in the card's corner removes the row, folded or not; Undo brings it back.
+  await card.getByRole('button', { name: /^Delete row/ }).click();
+  await expect(page.locator('[data-cell-text]', { hasText: 'hello_world.txt' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('[data-cell-text]', { hasText: 'hello_world.txt' }).first()).toBeVisible();
 });
 
 test('after a search, every row shown can be deleted at once', async ({ page }) => {
@@ -77,7 +104,7 @@ test('pages show their total, e.g. "1 / 1"', async ({ page }) => {
 });
 
 test('a row can be opened and closed again and again', async ({ page }) => {
-  await openConsentPage(page, 320);
+  await openConsentPage(page, 640);
   const cell = page.locator('[data-cell-text]', { hasText: 'hello_world.txt' }).first();
   for (let round = 0; round < 3; round++) {
     await cell.click();
@@ -88,7 +115,7 @@ test('a row can be opened and closed again and again', async ({ page }) => {
 });
 
 test('a header cut off by its column shows its full text as a tooltip', async ({ page }) => {
-  await openConsentPage(page, 320);
+  await openConsentPage(page, 640);
   await expect(page.locator('thead th[title="Compressed size (bytes)"]')).toBeAttached();
   // A header that fits gets no tooltip.
   await openConsentPage(page, 1280);

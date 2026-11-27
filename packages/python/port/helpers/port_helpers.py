@@ -17,6 +17,11 @@ def render_page(
         | d3i_props.PropsUIPromptFileInputMultiple
         | d3i_props.PropsUIPromptQuestionnaire
         | props.PropsUIPromptConfirm
+        | list[
+            props.PropsUIPromptFileInput
+            | d3i_props.PropsUIPromptFileInputMultiple
+            | d3i_props.PropsUIPromptUploadHelp
+        ]
     ),
 ) -> CommandUIRender:
     """
@@ -35,6 +40,7 @@ def render_page(
             props.PropsUIPromptFileInput |
             props.PropsUIPromptConfirm |
         ): The main content of the page. It must be compatible with `props.PropsUIPageDonation`.
+            A list renders its prompts one under the other (the file prompt and its help).
 
     Returns:
         CommandUIRender: A render command object containing the fully assembled page. Must be yielded.

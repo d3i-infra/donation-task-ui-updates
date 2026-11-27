@@ -22,6 +22,7 @@ from port.helpers.donation_crypto import encrypt_payload
 from port.helpers.table_extractor import (
     load_consent_layout,
     load_explainer,
+    load_upload_help,
     load_public_key_pem,
     load_reference_timezone,
 )
@@ -85,6 +86,7 @@ class FlowBuilder:
         self.public_key_pem: str | None = load_public_key_pem(lookup_key)
         self.display_timezone: str | None = load_reference_timezone(lookup_key)
         self.explainer = load_explainer(lookup_key)
+        self.upload_help = load_upload_help(lookup_key)
         self.consent_layout = load_consent_layout(lookup_key)
         self._initialize_ui_text()
 
@@ -142,7 +144,8 @@ class FlowBuilder:
             logger.info("Prompt for file for %s", self.platform_name)
             file_prompt = self.generate_file_prompt()
             yield from ph.emit_log("info", f"[{self.platform_name}] Upload prompt sent")
-            file_result = yield ph.render_page(self.UI_TEXT["submit_file_header"], file_prompt)
+            # The file prompt with, under it, help on finding the file on a phone.
+            file_result = yield ph.render_page(self.UI_TEXT["submit_file_header"], [file_prompt, self.upload_help])
 
             # Skip: the established participant-declined shapes. These
             # are pinned by ADR-0026 (PayloadString retirement) and stay

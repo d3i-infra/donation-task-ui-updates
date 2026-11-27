@@ -52,6 +52,10 @@ class TableConfig:
     help:
         Optional help shown from the button next to the table title, as a
         ``props.Translatable``. ``None`` shows the default help for tables.
+    summary_columns:
+        Optional one or two column names a row shows while folded on a phone
+        (its card's title and second line). ``None`` uses the default: the
+        first column and the first declared date column.
     """
 
     id: str
@@ -64,6 +68,7 @@ class TableConfig:
     variables: list[str] | None = None
     date_columns: dict[str, dict[str, Any]] = field(default_factory=dict)
     help: props.Translatable | None = None
+    summary_columns: list[str] | None = None
 
 
 def _build_config(
@@ -107,6 +112,7 @@ def _build_config(
             variables=entry.get("variables", None),
             date_columns=entry.get("date_columns", {}),
             help=props.Translatable(entry["help"]) if entry.get("help") else None,
+            summary_columns=entry.get("summary_columns"),
         ))
     return configs
 
@@ -197,6 +203,22 @@ def explainer_from_platform_info(platform_info: Any) -> d3i_props.ConsentExplain
     return explainer if explainer.toDict() else None
 
 
+def upload_help_from_platform_info(platform_info: Any) -> d3i_props.PropsUIPromptUploadHelp:
+    """Build the file-selection page's help from a config's ``platform_info.upload_help``.
+
+    ``upload_help.title`` and ``upload_help.text`` (locale dicts) are optional overrides of
+    the front end's defaults; without them, or when malformed (``port_config_validator``
+    reports it), the defaults show. The help itself is always shown.
+    """
+    entry = platform_info.get("upload_help") if isinstance(platform_info, dict) else None
+    if not isinstance(entry, dict):
+        return d3i_props.PropsUIPromptUploadHelp()
+    return d3i_props.PropsUIPromptUploadHelp(
+        title=_optional_translatable(entry.get("title")),
+        text=_optional_translatable(entry.get("text")),
+    )
+
+
 def consent_layout_from_platform_info(platform_info: Any) -> d3i_props.ConsentLayout | None:
     """Build the consent-page layout from a config's ``platform_info.consent_layout``.
 
@@ -251,6 +273,20 @@ def load_explainer(platform: str) -> d3i_props.ConsentExplainer | None:
     return explainer_from_platform_info(raw.get("platform_info"))
 
 
+def load_upload_help(platform: str) -> d3i_props.PropsUIPromptUploadHelp:
+    """Return the file-selection page's help, with the platform config's overrides if any.
+
+    Same lifecycle as ``load_explainer``; see ``upload_help_from_platform_info``.
+    """
+    config_filename = f"{platform.lower()}_config.json"
+    ref = importlib.resources.files("port") / "configs" / config_filename
+    try:
+        raw = json.loads(ref.read_text(encoding="utf-8"))
+    except (FileNotFoundError, OSError):
+        return d3i_props.PropsUIPromptUploadHelp()
+    return upload_help_from_platform_info(raw.get("platform_info"))
+
+
 def run_extraction(reader, errors: Counter, config: list[TableConfig]) -> ExtractionResult:
     """Run a config-driven extraction and return non-empty tables.
 
@@ -284,6 +320,7 @@ def run_extraction(reader, errors: Counter, config: list[TableConfig]) -> Extrac
             visualizations=table_cfg.visualizations if table_cfg.visualizations else None,
             date_columns=table_cfg.date_columns or None,
             help=table_cfg.help,
+            summary_columns=table_cfg.summary_columns,
         )
         tables.append(table)
 

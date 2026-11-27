@@ -25,6 +25,7 @@ class PropsUIPromptConsentFormTableViz:
         date_columns (Optional[dict]): Per date column, how the raw value is encoded (ADR-0043)
         date_locale (Optional[str]): BCP 47 locale the export rendered its dates in (Google, YouTube)
         display_timezone (Optional[str]): IANA zone the consent page displays and buckets in
+        summary_columns (Optional[list[str]]): One or two columns a row shows while folded on a phone; None uses the default (first column, first date column)
 
     Examples::
 
@@ -70,6 +71,7 @@ class PropsUIPromptConsentFormTableViz:
     date_columns: Optional[dict[str, dict[str, Any]]] = None
     date_locale: Optional[str] = None
     display_timezone: Optional[str] = None
+    summary_columns: Optional[list[str]] = None
 
     def translate_data_frame(self):
         if isinstance(self.data_frame, pd.DataFrame):
@@ -103,6 +105,8 @@ class PropsUIPromptConsentFormTableViz:
             dict["date_locale"] = self.date_locale
         if self.display_timezone:
             dict["display_timezone"] = self.display_timezone
+        if self.summary_columns:
+            dict["summary_columns"] = self.summary_columns
         return dict
 
 
@@ -156,6 +160,31 @@ class ConsentExplainer:
             dict["text"] = self.text.toDict()
         if self.video_url:
             dict["videoUrl"] = self.video_url
+        return dict
+
+
+@dataclass
+class PropsUIPromptUploadHelp:
+    """
+    Foldable help on the file-selection page: where to find the downloaded file on a phone,
+    and to keep the page open while the file is processed. Shown under the file prompt.
+
+    Both fields are optional: an unset title or text shows the front end's default
+    (upload_help.tsx).
+
+    Attributes:
+        title (Optional[Translatable]): Label of the button that unfolds the help.
+        text (Optional[Translatable]): The help; a blank line starts a new paragraph.
+    """
+    title: Optional[props.Translatable] = None
+    text: Optional[props.Translatable] = None
+
+    def toDict(self):
+        dict: dict[str, Any] = {"__type__": "PropsUIPromptUploadHelp"}
+        if self.title:
+            dict["title"] = self.title.toDict()
+        if self.text:
+            dict["text"] = self.text.toDict()
         return dict
 
 

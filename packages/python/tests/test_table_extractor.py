@@ -103,7 +103,12 @@ def test_build_config_reads_help_from_the_json_entry():
 import pytest
 
 from port.api.d3i_props import youtube_video_id
-from port.helpers.table_extractor import explainer_from_platform_info, load_explainer
+from port.helpers.table_extractor import (
+    explainer_from_platform_info,
+    load_explainer,
+    load_upload_help,
+    upload_help_from_platform_info,
+)
 
 
 @pytest.mark.parametrize(
@@ -166,6 +171,23 @@ def test_explainer_absent_or_empty_is_none(platform_info):
 
 def test_load_explainer_missing_config_is_none():
     assert load_explainer("no_such_platform") is None
+
+
+# --- file-selection page help ---------------------------------------------------
+
+
+def test_upload_help_is_always_there_with_the_front_ends_defaults():
+    for platform_info in (None, {}, {"upload_help": None}, {"upload_help": "x"}):
+        assert upload_help_from_platform_info(platform_info).toDict() == {"__type__": "PropsUIPromptUploadHelp"}
+    assert load_upload_help("no_such_platform").toDict() == {"__type__": "PropsUIPromptUploadHelp"}
+
+
+def test_upload_help_carries_overrides_and_skips_malformed_ones():
+    help_ = upload_help_from_platform_info({"upload_help": {"title": {"en": "Where is my file?"}, "text": "plain"}})
+    assert help_.toDict() == {
+        "__type__": "PropsUIPromptUploadHelp",
+        "title": {"translations": {"en": "Where is my file?"}},
+    }
 
 
 # --- consent-page layout ------------------------------------------------------

@@ -140,6 +140,20 @@ def test_explainer_texts_are_checked_too():
     assert any("platform_info.explainer.text" in e for e in errors)
 
 
+def test_upload_help_texts_are_checked_too():
+    errors, _ = validate_ui_content([_table()], {"upload_help": {"title": {"nl": "Waar is mijn bestand?"}}})
+    assert len(errors) == 1 and "platform_info.upload_help.title" in errors[0]
+
+
+def test_upload_help_unknown_key_is_rejected(monkeypatch):
+    monkeypatch.setattr(
+        "port.helpers.port_config_validator.read_config",
+        lambda platform: {"platform_info": {"name": "example", "upload_help": {"txt": {"en": "x"}}}, "tables": [_table()]},
+    )
+    errors, _ = validate("example")
+    assert any("platform_info.upload_help has unknown key(s) ['txt']" in e for e in errors)
+
+
 def test_platform_info_languages_are_still_never_inspected_alongside_an_explainer():
     errors, warnings = validate_ui_content(
         [_table()], {"languages": ["xx"], "explainer": {"text": {"en": "Fine"}}}
@@ -566,6 +580,22 @@ def test_a_calendar_needs_its_date_column_declared(monkeypatch, date_columns, re
     errors, _ = validate("example")
     calendar_errors = [e for e in errors if "dateColumn" in e]
     assert bool(calendar_errors) is rejected
+
+
+@pytest.mark.parametrize("summary,rejected", [
+    (["col_a"], False),
+    (["col_a", "col_b"], False),
+    ([], True),
+    (["col_a", "col_b", "col_a"], True),
+    (["nope"], True),
+])
+def test_summary_columns_are_one_or_two_header_columns(monkeypatch, summary, rejected):
+    monkeypatch.setattr(
+        "port.helpers.port_config_validator.read_config",
+        lambda platform: {"platform_info": {"name": "example"}, "tables": [_table(summary_columns=summary)]},
+    )
+    errors, _ = validate("example")
+    assert bool([e for e in errors if "summary_columns" in e]) is rejected
 
 
 # --- a figure's filter settings (ADR-0048) ---------------------------------------

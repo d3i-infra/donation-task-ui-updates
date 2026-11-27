@@ -1,2 +1,19 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
+
+/* The page gutter. The task fills Mono's iframe, which has no side padding below 1024 px
+   (Systems.Feldspar.AppView: lg:px-4), so on a phone the task gets the full screen width.
+   Desktop keeps the 8px the browser's default body margin used to give; a phone gets 12px
+   for text, as much as a table card's own padding, and the consent tables run to the screen edges instead (table_container.tsx),
+   so their contents get the width. */
+body {
+  margin: 0;
+}
+#root {
+  padding: 8px;
+}
+@media (max-width: 639.98px) {
+  #root {
+    padding: 8px 12px;
+  }
+}

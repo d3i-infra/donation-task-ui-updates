@@ -23,6 +23,9 @@ import { decodeHtmlEntities } from './visualization_plugin/visualizationDataFunc
 import { boundsFor, distributeColumnWidths, measureColumns, WIDTH_SAMPLE_ROWS } from './column_widths'
 import { OVERLAY_CONTENT, OVERLAY_STACK, useOverlayPanel } from './overlay_panel'
 import { searchTerms } from './search_rows'
+import { TableCards } from './table_cards'
+import { summaryColumns } from './card_summary'
+import { PHONE_QUERY, useMediaQuery } from './use_media_query'
 
 export interface Props {
   /** The rows to show: the table after the search and the figures' filter chips. */
@@ -59,6 +62,7 @@ export const Table = ({
   pageSize = 7
 }: Props): ReactElement => {
   const [page, setPage] = useState(0)
+  const phone = useMediaQuery(PHONE_QUERY)
   const columnNames = table.head.cells
   // The row whose cells wrap onto several lines instead of being cut off; one
   // at a time, so the table does not grow out of view.
@@ -126,7 +130,8 @@ export const Table = ({
     })
     observer.observe(element)
     return () => observer.disconnect()
-  }, [])
+    // Again when the table returns after a phone's cards (a phone turned sideways).
+  }, [phone])
 
   const items = useMemo(() => {
     const items: Array<PropsUITableRow | null> = new Array(pageSize).fill(null)
@@ -241,42 +246,63 @@ export const Table = ({
         {/* overflow-hidden: the header band follows the box's rounded corners. */}
         <div className={`${OVERLAY_STACK} my-2 bg-grey6 rounded-md border-grey4 border-[0.2rem] overflow-hidden`}>
           <div className={OVERLAY_CONTENT} inert={overlay.open}>
-            {/* Focusable only when it scrolls sideways, so keyboard users can scroll it too. */}
-            <div
-              ref={scrollRef}
-              // No side or top padding: the header band reaches the edges of the box.
-              className={`pb-2 max-w-full overflow-x-auto ${empty ? 'hidden' : ''}`}
-              tabIndex={scrolls ? 0 : undefined}
-              role={scrolls ? 'region' : undefined}
-              aria-label={scrolls ? table.title : undefined}
-            >
-              <table
-                ref={tableRef}
-                className='table-fixed font-table-row'
-                // Widths are only known once the box has been measured; until
-                // then the browser divides the space evenly.
-                style={columnWidths == null ? { width: '100%' } : { width: `${tableWidth}px` }}
-              >
-                {columnWidths != null && (
-                  <colgroup>
-                    <col style={{ width: `${EXPAND_COLUMN_PX}px` }} />
-                    {table.deleteOption && <col style={{ width: `${DELETE_COLUMN_PX}px` }} />}
-                    {columnWidths.map((width, i) => (
-                      <col key={`col ${i}`} style={{ width: `${width}px` }} />
-                    ))}
-                  </colgroup>
+            {phone
+              ? (
+                // On a phone the rows are cards: every field readable, nothing to scroll sideways.
+                <div className={`pb-2 ${empty ? 'hidden' : ''}`}>
+                  <TableCards
+                    rows={items.filter((item): item is PropsUITableRow => item != null)}
+                    headerNames={headerNames}
+                    cellDisplay={cellDisplay}
+                    summary={summaryColumns(columnNames, table.summaryColumns, table.dateColumns)}
+                    search={search}
+                    deleteOption={table.deleteOption}
+                    onDelete={(rowId) => handleDelete?.([rowId])}
+                    onShowFullValue={showFullValue}
+                    text={text}
+                  />
+                </div>
+                )
+              : (
+                <>
+                {/* Focusable only when it scrolls sideways, so keyboard users can scroll it too. */}
+                <div
+                  ref={scrollRef}
+                  // No side or top padding: the header band reaches the edges of the box.
+                  className={`pb-2 max-w-full overflow-x-auto ${empty ? 'hidden' : ''}`}
+                  tabIndex={scrolls ? 0 : undefined}
+                  role={scrolls ? 'region' : undefined}
+                  aria-label={scrolls ? table.title : undefined}
+                >
+                  <table
+                    ref={tableRef}
+                    className='table-fixed font-table-row'
+                    // Widths are only known once the box has been measured; until
+                    // then the browser divides the space evenly.
+                    style={columnWidths == null ? { width: '100%' } : { width: `${tableWidth}px` }}
+                  >
+                    {columnWidths != null && (
+                      <colgroup>
+                        <col style={{ width: `${EXPAND_COLUMN_PX}px` }} />
+                        {table.deleteOption && <col style={{ width: `${DELETE_COLUMN_PX}px` }} />}
+                        {columnWidths.map((width, i) => (
+                          <col key={`col ${i}`} style={{ width: `${width}px` }} />
+                        ))}
+                      </colgroup>
+                    )}
+                    <thead>
+                      {/* A darker band with bold labels, so the header stands apart from the rows. */}
+                      <tr className='bg-grey4 border-b-2 border-grey3 border-solid'>
+                        <th scope='col'><span className='sr-only'>{text.expandColumn}</span></th>
+                        {table.deleteOption && <th scope='col'><span className='sr-only'>{text.delete}</span></th>}
+                        {headerNames.map(renderHeaderCell)}
+                      </tr>
+                    </thead>
+                    <tbody>{items.map(renderRow)}</tbody>
+                  </table>
+                </div>
+                </>
                 )}
-                <thead>
-                  {/* A darker band with bold labels, so the header stands apart from the rows. */}
-                  <tr className='bg-grey4 border-b-2 border-grey3 border-solid'>
-                    <th scope='col'><span className='sr-only'>{text.expandColumn}</span></th>
-                    {table.deleteOption && <th scope='col'><span className='sr-only'>{text.delete}</span></th>}
-                    {headerNames.map(renderHeaderCell)}
-                  </tr>
-                </thead>
-                <tbody>{items.map(renderRow)}</tbody>
-              </table>
-            </div>
             {/* Under the table: its size, undo, deleting what the filters show, and the pages. */}
             <div className='px-3 pb-1 flex flex-wrap items-center justify-between gap-x-4 min-h-[2.5rem]'>
               <div className='flex flex-wrap items-center gap-x-4 gap-y-1 py-2'>

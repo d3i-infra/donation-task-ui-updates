@@ -42,6 +42,8 @@ export interface PropsUIPromptConsentFormTableViz {
   date_columns?: Record<string, z.input<typeof zDateColumnSpec>>
   date_locale?: string
   display_timezone?: string
+  // One or two columns a row shows while folded on a phone (table_cards.tsx).
+  summary_columns?: string[]
 }
 
 export interface PropsUIPromptConsentFormViz {
@@ -76,6 +78,7 @@ export interface TableContext {
   dateColumns?: Record<string, DateColumnSpec>
   dateLocale?: string
   displayTimezone?: string
+  summaryColumns?: string[]
 }
 
 export type TableWithContext = TableContext & PropsUITable

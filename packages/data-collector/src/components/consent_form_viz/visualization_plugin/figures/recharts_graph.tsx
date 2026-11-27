@@ -1,4 +1,4 @@
-import { ReactElement } from 'react'
+import { ReactElement, useMemo } from 'react'
 import { resolveFlatText } from '../../../../locale/text'
 import { AxisSettings, TickerFormat, ChartVisualizationData, SELECTED_SUFFIX } from '../types'
 
@@ -44,6 +44,16 @@ export default function RechartsGraph ({ visualizationData, locale, selectedValu
   const xLabel = resolveFlatText(visualizationData.xLabel ?? visualizationData.xKey, locale)
   const tickFormatter = getTickFormatter(Object.values(visualizationData.yKeys))
   const highlighted = visualizationData.highlighted === true
+  // As wide as the longest tick label needs (about 7px a character at 12px, plus the tick),
+  // instead of recharts' fixed 60px: on a phone that width goes to the plot.
+  const yAxisWidth = useMemo(() => {
+    let max = 0
+    for (const d of visualizationData.data) {
+      for (const key of Object.keys(visualizationData.yKeys)) max = Math.max(max, Math.abs(Number(d[key] ?? 0)))
+    }
+    const label = (tickFormatter ?? String)(Math.ceil(max))
+    return Math.max(28, 14 + 7 * String(label).length)
+  }, [visualizationData, tickFormatter])
   const picked = new Set(selectedValues)
 
   // A click anywhere over an x value picks it: recharts reports the value under the pointer.
@@ -127,7 +137,7 @@ export default function RechartsGraph ({ visualizationData, locale, selectedValu
 
   function Yaxis (): ReactElement | null {
     return (
-      <YAxis yAxisId='left' tickFormatter={tickFormatter} fontSize={12} />
+      <YAxis yAxisId='left' tickFormatter={tickFormatter} fontSize={12} width={yAxisWidth} />
     )
   }
 

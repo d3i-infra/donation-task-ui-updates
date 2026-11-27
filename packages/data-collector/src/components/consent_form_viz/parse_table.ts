@@ -142,6 +142,18 @@ export function parseTable(tableData: PropsUIPromptConsentFormTableViz, locale: 
   }
   const displayTimezone = displayTimezoneResult.success ? displayTimezoneResult.data : undefined
 
+  // Columns of this table only, at most two; an invalid declaration falls back to the default
+  // summary with a logged error, like the declarations above.
+  let summaryColumns: string[] | undefined
+  if (tableData.summary_columns != null) {
+    const given = Array.isArray(tableData.summary_columns) ? tableData.summary_columns : []
+    summaryColumns = given.filter((c): c is string => typeof c === "string" && head.cells.includes(c)).slice(0, 2)
+    if (summaryColumns.length !== given.length || summaryColumns.length === 0) {
+      console.error(`consent_form_viz: table "${id}" has an invalid summary_columns declaration`, tableData.summary_columns)
+    }
+    if (summaryColumns.length === 0) summaryColumns = undefined
+  }
+
   return {
     __type__: "PropsUITable",
     id,
@@ -161,5 +173,6 @@ export function parseTable(tableData: PropsUIPromptConsentFormTableViz, locale: 
     dateColumns,
     dateLocale,
     displayTimezone,
+    summaryColumns,
   }
 }

@@ -149,7 +149,11 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
   })
 
   return (
-    <div key={table.id} className="w-full overflow-hidden border-[0.2rem] border-grey4 rounded-lg">
+    // On a phone the table's card runs to the screen edges (out of the page's 12px gutter,
+    // index.css), without side borders or rounding, so the table and figures get the width.
+    // Marked important: feldspar's styles.css loads after ours and its plain utilities would
+    // win over a responsive variant.
+    <div key={table.id} className="w-full overflow-hidden border-[0.2rem] border-grey4 rounded-lg max-sm:-mx-3 max-sm:w-[calc(100%+1.5rem)]! max-sm:rounded-none! max-sm:border-x-0!">
       {/* The help covers the table part only (title, search, table); the figures
           below have their own help. */}
       <div className={OVERLAY_STACK}>
@@ -208,7 +212,8 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
       </div>
       <div
         key="Visualizations"
-        className={`px-3 md:px-4 lg:px-6 pb-3 md:pb-4 lg:pb-6 grid w-full gap-4 transition-all ${
+        // On a phone the figures sit flat in the table's card, at its full width.
+        className={`px-3 md:px-4 lg:px-6 pb-3 md:pb-4 lg:pb-6 grid w-full gap-4 transition-all max-sm:px-0! max-sm:gap-0! ${
           tableVisualizations.length > 0 && unfilteredRows > 0 && validatedTable != null ? "" : "hidden"
         }`}
       >
