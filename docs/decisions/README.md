@@ -83,3 +83,4 @@ Load the ADR(s) whose filename matches the area you are touching.
 - [0046 — Anchor overlays to the component they explain, not the page](./0046-anchor-overlays-to-the-component-they-explain-not-the-page.md)
 - [0047 — Consent-page layouts present the tables, never own them](./0047-consent-page-layouts-present-the-tables-never-own-them.md)
 - [0048 — Figures filter the table through removable chips of row positions](./0048-figures-filter-the-table-through-removable-chips-of-row-positions.md)
+- [0049 — On phones a table's rows are an accordion of cards](./0049-on-phones-a-table-s-rows-are-an-accordion-of-cards.md)
