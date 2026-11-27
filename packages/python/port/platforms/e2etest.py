@@ -118,6 +118,7 @@ def file_stats_to_df(reader: ZipArchiveReader, errors: Counter) -> pd.DataFrame:
             {
               "title": {"en": "Size over time", "nl": "Grootte in de tijd"},
               "type": "line",
+              "interactive": false,
               "display": "highlight",
               "group": {"column": "date_modified", "dateFormat": "year"},
               "values": [{"column": "size", "aggregate": "sum", "label": "Size"}]

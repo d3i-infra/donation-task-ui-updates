@@ -10,6 +10,8 @@ export default {
   // exercise the real feldspar code. See src/test_support/feldspar_test_shim.ts.
   moduleNameMapper: {
     '^@eyra/feldspar$': '<rootDir>/src/test_support/feldspar_test_shim.ts',
+    // Vite turns an imported asset into its URL; under jest it is a stub string.
+    '\\.svg$': '<rootDir>/src/test_support/file_stub.ts',
   },
   transform: {
     '^.+\\.tsx?$': ['ts-jest', {

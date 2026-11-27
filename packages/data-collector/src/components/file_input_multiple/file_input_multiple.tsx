@@ -21,7 +21,7 @@ export const FileInputMultiple = (props: Props): React.JSX.Element => {
   const input = React.useRef<HTMLInputElement>(null)
 
   const { resolve } = props
-  const { description, note, placeholder, duplicatesNotice, extensions, selectButton, continueButton } = prepareCopy(props)
+  const { description, note, placeholder, duplicatesNotice, extensions, selectButton, continueButton, removeLabel } = prepareCopy(props)
 
   function handleClick (): void {
     input.current?.click()
@@ -89,11 +89,15 @@ export const FileInputMultiple = (props: Props): React.JSX.Element => {
             <div key={`${file.name} ${file.size} ${file.lastModified}`} className="w-64 md:w-full px-4">
                 <div className="flex items-center justify-between">
                     <span className="truncate">{file.name}</span>
+                    {/* Named after its file, so a screen reader says which one it removes. */}
                     <button
+                        type="button"
                         onClick={() => removeFile(index)}
+                        aria-label={removeLabel.replace('{name}', file.name)}
+                        title={removeLabel.replace('{name}', file.name)}
                         className="shrink-0"
                     >
-                    <img src={CloseSvg} className={"w-8 h-8"} />
+                    <img src={CloseSvg} className={"w-8 h-8"} alt="" />
                     </button>
                 </div>
                 <div className="w-full mt-2">
@@ -123,6 +127,7 @@ interface Copy {
   extensions: string
   selectButton: string
   continueButton: string
+  removeLabel: string
 }
 
 function prepareCopy ({ description, extensions, example, locale }: Props): Copy {
@@ -133,7 +138,8 @@ function prepareCopy ({ description, extensions, example, locale }: Props): Copy
     duplicatesNotice: resolveText(duplicatesNoticeText(), locale),
     extensions: extensions,
     selectButton: resolveText(selectButtonLabel(), locale),
-    continueButton: resolveText(continueButtonLabel(), locale)
+    continueButton: resolveText(continueButtonLabel(), locale),
+    removeLabel: resolveText(removeFileLabel(), locale)
   }
 }
 
@@ -162,6 +168,15 @@ const note = (): Translatable => {
     .add('nl', 'NB: Het proces om de juiste gegevens uit het bestand te halen gebeurt op uw eigen computer. Er worden nog geen gegevens opgeslagen of verstuurd.')
     .add('it', "Nota: l'estrazione dei dati corretti dal file avviene sul suo computer. Non viene ancora salvato né inviato alcun dato.")
     .add('es', 'Nota: el proceso de extraer los datos correctos del archivo se realiza en su propio ordenador. Todavía no se guarda ni se envía ningún dato.')
+}
+
+const removeFileLabel = (): Translatable => {
+  return new TextBundle()
+    .add('en', 'Remove {name}')
+    .add('de', '{name} entfernen')
+    .add('nl', '{name} verwijderen')
+    .add('it', 'Rimuovi {name}')
+    .add('es', 'Quitar {name}')
 }
 
 const duplicatesNoticeText = (): Translatable => {

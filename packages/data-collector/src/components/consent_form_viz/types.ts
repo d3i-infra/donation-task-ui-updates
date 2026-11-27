@@ -86,7 +86,9 @@ export type TableWithContext = TableContext & PropsUITable
 export interface PropsUICheckBox {
   id: string
   selected: boolean
-  size: string
+  size?: string
+  // The checkbox's accessible name: what checking it does.
+  label: string
   onSelect: () => void
 }
 

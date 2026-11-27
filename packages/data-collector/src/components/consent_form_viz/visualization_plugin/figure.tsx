@@ -10,6 +10,7 @@ import RechartsGraph from './figures/recharts_graph'
 import VisxWordcloud from './figures/d3_wordcloud'
 import Calendar from './figures/calendar'
 import { calendarLabel } from './visualizationDataFunctions/util'
+import { figureSummary } from './figure_summary'
 import { cloudWords } from './figures/cloud_words'
 import { largerIcon, smallerIcon } from './zoom_icons'
 import { z } from 'zod'
@@ -156,6 +157,14 @@ export const FigureComponent = ({
     fit: 'scroll'
   })
 
+  // The figure's text alternative, from the data it draws (figure_summary.ts); with the
+  // filtered row count while a filter is active.
+  const summary = useMemo(() => {
+    if (visualizationData == null) return ''
+    const filter = selected !== undefined ? { shown: filteredTable.body.rows.length, total: table.body.rows.length } : undefined
+    return figureSummary(visualizationData, title, locale, filter)
+  }, [visualizationData, title, locale, selected, filteredTable, table])
+
   // A pick toggles: a value already picked is removed, a new one adds the rows behind it, found
   // in the whole table (ADR-0048). In display "highlight" the figure's picks widen the selection;
   // in "filtered" each pick is made within what the figure shows, so it narrows. `add` is this render's callback, so the rows it maps belong
@@ -194,7 +203,9 @@ export const FigureComponent = ({
           <button
             type='button'
             onClick={toggleDouble}
-            aria-label={showStatus === 'double' ? smallerMsg : largerMsg}
+            // A toggle: one name, its state in aria-pressed; the tooltip says what a click does.
+            aria-label={largerMsg}
+            aria-pressed={showStatus === 'double'}
             title={showStatus === 'double' ? smallerMsg : largerMsg}
             className={showStatus !== 'hidden' && canDouble ? 'p-3 text-primary cursor-pointer' : 'hidden'}
           >
@@ -206,8 +217,12 @@ export const FigureComponent = ({
         )}
         <div className='w-full overflow-auto'>
           <div className='flex flex-col '>
+            {/* A calendar's cells are buttons, so it keeps them and gets its summary as text;
+                a chart or word cloud is an image named by its summary. */}
+            {visualization.type === 'calendar' && <p className='sr-only'>{summary}</p>}
             <div
-              // ref={ref}
+              role={visualization.type === 'calendar' ? undefined : 'img'}
+              aria-label={visualization.type === 'calendar' ? undefined : summary}
               className='grid relative z-50 w-full pr-1  min-w-[250px]'
               // A figure has a fixed height; a calendar at least that, more when its view needs it
               // (months stacked on a phone).
@@ -227,8 +242,9 @@ export const FigureComponent = ({
             </div>
           </div>
         </div>
-        {/* A calendar's cells are buttons themselves: it needs no separate list. */}
-        {onPick != null && visualizationData != null && visualizationData.type !== 'calendar' && (
+        {/* A calendar's cells are buttons themselves: it needs no separate list. A figure that
+            cannot be clicked still lists its data, read-only. */}
+        {visualizationData != null && visualizationData.type !== 'calendar' && (
           <ValueList
             visualizationData={visualizationData}
             selectedValues={selectedValues}
@@ -327,16 +343,18 @@ function pickableValues (visualizationData: VisualizationData): PickableValue[] 
 }
 
 /**
- * The figure's values as a list of toggle buttons: the keyboard and screen-reader way to pick
- * what a click in the figure picks (ADR-0048). Folded by default and rendered only when open,
- * so a long list costs nothing until someone asks for it.
+ * The figure's values with their amounts: its data as text (WCAG 1.1.1), next to the summary
+ * that names the figure. In an interactive figure each value is a toggle button, the keyboard
+ * and screen-reader way to pick what a click in the figure picks (ADR-0048: "Choose from a
+ * list"); in one that is not, the list is read-only ("Show the data"). Folded by default and
+ * rendered only when open, so a long list costs nothing until someone asks for it.
  */
 function ValueList ({
   visualizationData, selectedValues, onPick, locale, texts
 }: {
   visualizationData: VisualizationData
   selectedValues: string[]
-  onPick: (value: string) => void
+  onPick?: (value: string) => void
   locale: string
   texts: ReturnType<typeof prepareTexts>
 }): ReactElement {
@@ -358,12 +376,21 @@ function ValueList ({
           open ? 'flex' : 'sr-only focus:not-sr-only focus:flex focus:mx-3 focus:mb-3'
         }`}
       >
-        {open ? texts.hideListMsg : texts.showListMsg}
+        {onPick != null
+          ? (open ? texts.hideListMsg : texts.showListMsg)
+          : (open ? texts.hideDataMsg : texts.showDataMsg)}
       </button>
       {open && (
         <ul id={listId} className='mt-2 flex flex-wrap gap-2 max-h-48 overflow-y-auto'>
           {values.map(({ value, amount }) => {
             const pressed = selectedValues.includes(value)
+            if (onPick == null) {
+              return (
+                <li key={value} className='px-2 rounded border-2 border-grey4 bg-white text-label font-label text-grey1'>
+                  {value} <span className='font-normal'>({amount.toLocaleString(locale)})</span>
+                </li>
+              )
+            }
             return (
               <li key={value}>
                 <button
@@ -426,6 +453,20 @@ function prepareTexts (locale: string) {
       it: 'Scegli da un elenco',
       es: 'Elegir de una lista'
     },
+    showData: {
+      en: 'Show the data',
+      nl: 'Gegevens tonen',
+      de: 'Daten anzeigen',
+      it: 'Mostra i dati',
+      es: 'Mostrar los datos'
+    },
+    hideData: {
+      en: 'Hide the data',
+      nl: 'Gegevens verbergen',
+      de: 'Daten ausblenden',
+      it: 'Nascondi i dati',
+      es: 'Ocultar los datos'
+    },
     hideList: {
       en: 'Hide the list',
       nl: 'Lijst verbergen',
@@ -457,6 +498,8 @@ function prepareTexts (locale: string) {
     smallerMsg: resolveFlatText(texts.smaller, locale),
     showListMsg: resolveFlatText(texts.showList, locale),
     hideListMsg: resolveFlatText(texts.hideList, locale),
+    showDataMsg: resolveFlatText(texts.showData, locale),
+    hideDataMsg: resolveFlatText(texts.hideData, locale),
     selectionMsg: resolveFlatText(texts.selection, locale)
   }
 }
