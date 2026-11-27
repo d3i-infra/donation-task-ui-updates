@@ -84,3 +84,4 @@ Load the ADR(s) whose filename matches the area you are touching.
 - [0047 — Consent-page layouts present the tables, never own them](./0047-consent-page-layouts-present-the-tables-never-own-them.md)
 - [0048 — Figures filter the table through removable chips of row positions](./0048-figures-filter-the-table-through-removable-chips-of-row-positions.md)
 - [0049 — On phones a table's rows are an accordion of cards](./0049-on-phones-a-table-s-rows-are-an-accordion-of-cards.md)
+- [0050 — A visualization either presents the donated data faithfully or gives insight; both are accessible](./0050-a-visualization-either-presents-the-donated-data-faithfully-or-gives-insight-both-are-accessible.md)
