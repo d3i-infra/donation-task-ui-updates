@@ -14,7 +14,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _TYPES_TS = (
     _REPO_ROOT
     / "packages" / "data-collector" / "src" / "components" / "consent_form_viz"
-    / "visualization_plugin" / "types.ts"
+    / "visualizations" / "types.ts"
 )
 
 _NAMES_RE = re.compile(r"export const VISUALIZATION_DISPLAYS = \[(?P<members>[^\]]*)\] as const")

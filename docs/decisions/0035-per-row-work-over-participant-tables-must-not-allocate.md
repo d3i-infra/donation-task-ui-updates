@@ -6,11 +6,11 @@ applies_to:
     - packages/data-collector/src/components/consent_form_viz/**
 priority: default
 companions:
-    - packages/data-collector/src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/formatDate.test.ts
+    - packages/data-collector/src/components/consent_form_viz/visualizations/visualizationDataFunctions/formatDate.test.ts
 checks:
     - desc: no zod parsing inside the per-row pipeline (validation happens once at the table boundary)
       grep: '\.safeParse\(|zTable(Row)?\.parse\('
-      in: ["packages/data-collector/src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/**"]
+      in: ["packages/data-collector/src/components/consent_form_viz/visualizations/visualizationDataFunctions/**"]
       except: ["**/*.test.ts"]
       expect: absent
 ---

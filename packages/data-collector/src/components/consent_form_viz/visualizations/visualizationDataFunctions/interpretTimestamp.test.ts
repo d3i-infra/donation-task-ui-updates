@@ -2,7 +2,7 @@ import { interpretTimestamp, wallClockInZone, monthTable, Interpretation } from 
 import { DateColumnSpec, DateEncoding, zDateColumnSpec } from '../types'
 
 // `DateColumnSpec.encoding` is zod *output*: a non-empty tuple the `.transform` builds once, at
-// the schema boundary (visualization_plugin/types.ts). This helper calls the real schema
+// the schema boundary (visualizations/types.ts). This helper calls the real schema
 // (`zDateColumnSpec.parse`) rather than reimplementing its normalisation by hand, so a fixture
 // is guaranteed to be shaped exactly the way a real `parseTable` call would produce it
 // (ts-fix2-review check 1: "output-side fixtures should call zDateColumnSpec.parse").
@@ -208,7 +208,7 @@ describe('hoisting (ADR-0035)', () => {
   })
   // The `Array.isArray`-spy version of this test (final review M1) tested an allocation
   // implementation detail that no longer exists: `spec.encoding` is normalised once at the
-  // zod schema boundary (visualization_plugin/types.ts's `.transform`), not per spec object
+  // zod schema boundary (visualizations/types.ts's `.transform`), not per spec object
   // inside interpretTimestamp.ts, so there is nothing left here to spy on (ts-idiom T9/T17).
   it('rejects an empty encoding array at the type level, not just at the schema level (ts-fix2-review T9/T36)', () => {
     // DateColumnSpec.encoding is a non-empty tuple (`readonly [DateEncoding, ...DateEncoding[]]`),

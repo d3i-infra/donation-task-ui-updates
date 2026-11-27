@@ -1,10 +1,10 @@
 import { ReactElement, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Highlighter from 'react-highlight-words'
-import DeleteSvg from './assets/images/delete.svg'
-import { PropsUITableRow } from './types'
-import { CellDisplay } from './cell_display'
-import { searchTerms } from './search_rows'
-import { decodeHtmlEntities } from './visualization_plugin/visualizationDataFunctions/util'
+import DeleteSvg from '../assets/images/delete.svg'
+import { PropsUITableRow } from '../types'
+import { CellDisplay } from '../cell_display'
+import { searchTerms } from '../search_rows'
+import { decodeHtmlEntities } from '../visualizations/visualizationDataFunctions/util'
 
 interface Props {
   rows: PropsUITableRow[]

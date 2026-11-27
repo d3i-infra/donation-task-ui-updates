@@ -1,6 +1,6 @@
 import TextBundle from '@eyra/feldspar'
 import { resolveText } from '../../locale/text'
-import type { VisualizationType } from './visualization_plugin/types'
+import type { VisualizationType } from './visualizations/types'
 
 // Default help for the consent page: what a table or figure shows and how to
 // use it. A platform can replace any of these per table or per visualization

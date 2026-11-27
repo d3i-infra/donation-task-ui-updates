@@ -1,7 +1,7 @@
 import { ReactElement } from 'react'
-import { PropsUICheckBox } from './types'
-import CheckSvg from './assets/images/check.svg'
-import CheckActiveSvg from './assets/images/check_active.svg'
+import { PropsUICheckBox } from '../types'
+import CheckSvg from '../assets/images/check.svg'
+import CheckActiveSvg from '../assets/images/check_active.svg'
 
 /**
  * A checkbox drawn with our own icons. It is a real button with the checkbox role, so it is

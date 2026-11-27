@@ -1,4 +1,4 @@
-// Matching feldspar's Text/Translatable (duplicated like visualization_plugin/types.ts
+// Matching feldspar's Text/Translatable (duplicated like visualizations/types.ts
 // to keep the plugin self-contained). Previously `Text` silently resolved to the DOM
 // global Text node type.
 export interface Translatable {
@@ -6,13 +6,13 @@ export interface Translatable {
 }
 export type Text = Translatable | string
 
-// The zod-inferred DateColumnSpec in visualization_plugin/types.ts is the single source of
+// The zod-inferred DateColumnSpec in visualizations/types.ts is the single source of
 // truth (ADR-0043); re-exported here so consent_form_viz has no second copy of the shape.
 // (DateEncoding was re-exported too but had no consumer here — final review M6.)
-export type { DateColumnSpec } from "./visualization_plugin/types"
-import type { DateColumnSpec } from "./visualization_plugin/types"
+export type { DateColumnSpec } from "./visualizations/types"
+import type { DateColumnSpec } from "./visualizations/types"
 import type { z } from "zod"
-import type { zDateColumnSpec } from "./visualization_plugin/types"
+import type { zDateColumnSpec } from "./visualizations/types"
 
 // The wire shape of `pandas.DataFrame.to_json()` with its default orient, "columns"
 // (`d3i_props.py`'s `translate_data_frame`): outer keys are column names, inner keys are
@@ -35,7 +35,7 @@ export interface PropsUIPromptConsentFormTableViz {
   delete_option: boolean
   // The host's wire shape, not the validated one: a `DateColumnSpec`'s `encoding` is zod
   // *output* (an already-normalised non-empty array — see zDateColumnSpec's `.transform` in
-  // visualization_plugin/types.ts), but the host sends the *input* shape (a single encoding
+  // visualizations/types.ts), but the host sends the *input* shape (a single encoding
   // string, or an array). `z.input<>` names that honestly; `parse_table.ts`'s
   // `zDateColumns.safeParse` is the only place the output type (`DateColumnSpec`) appears
   // (ts-fix2-review check 1 / T33).

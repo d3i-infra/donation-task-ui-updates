@@ -7,7 +7,7 @@ applies_to:
     - packages/python/port/api/d3i_props.py
     - packages/python/port/platforms/**/*.py
     - packages/data-collector/src/components/consent_form_viz/consent_form_viz.tsx
-    - packages/data-collector/src/components/consent_form_viz/table.tsx
+    - packages/data-collector/src/components/consent_form_viz/views/table.tsx
     - packages/python/tests/test_chrome_history.py
     - packages/python/tests/test_instagram_raw_timestamps.py
     - packages/python/tests/test_chatgpt_raw_timestamps.py

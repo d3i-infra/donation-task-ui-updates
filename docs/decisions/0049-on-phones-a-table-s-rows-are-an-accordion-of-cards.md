@@ -8,9 +8,9 @@ tags:
 source: Optimising the consent page for phones, 2026-11-27
 category: UI
 applies_to:
-    - packages/data-collector/src/components/consent_form_viz/table_cards.tsx
-    - packages/data-collector/src/components/consent_form_viz/card_summary.ts
-    - packages/data-collector/src/components/consent_form_viz/table.tsx
+    - packages/data-collector/src/components/consent_form_viz/views/table_cards.tsx
+    - packages/data-collector/src/components/consent_form_viz/views/card_summary.ts
+    - packages/data-collector/src/components/consent_form_viz/views/table.tsx
     - packages/data-collector/src/index.css
 companions:
     - packages/python/port/helpers/port_config_validator.py

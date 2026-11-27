@@ -215,7 +215,7 @@ const PARSERS: Record<DateEncoding, (raw: string, spec: DateColumnSpec, ctx: Int
 }
 
 // `spec.encoding` is already a non-empty, frozen array by the time it reaches here: the zod
-// `.transform` on `zDateColumnSpec` (visualization_plugin/types.ts) normalises a single
+// `.transform` on `zDateColumnSpec` (visualizations/types.ts) normalises a single
 // encoding into a one-element array once, at the schema boundary (one parse per table —
 // ADR-0035), so there is nothing left to normalise or cache per spec object here
 // (final review; ts-idiom T9/T17).

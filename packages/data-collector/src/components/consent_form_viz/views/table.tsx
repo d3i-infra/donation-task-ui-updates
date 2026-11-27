@@ -10,22 +10,22 @@ import {
 import Highlighter from 'react-highlight-words'
 import {
     TableWithContext,
-} from './types'
-import DeleteSvg from './assets/images/delete.svg'
+} from '../types'
+import DeleteSvg from '../assets/images/delete.svg'
 import { Pagination } from './pagination'
 import TextBundle from '@eyra/feldspar'
-import { resolveAll } from '../../locale/text'
+import { resolveAll } from '../../../locale/text'
 import { TableItems } from "./table_items"
-import { PropsUITableRow } from "./types"
-import { resolveDisplayTimezone } from "./visualization_plugin/visualizationDataFunctions/util"
-import { buildCellDisplay } from "./cell_display"
-import { decodeHtmlEntities } from './visualization_plugin/visualizationDataFunctions/util'
+import { PropsUITableRow } from "../types"
+import { resolveDisplayTimezone } from "../visualizations/visualizationDataFunctions/util"
+import { buildCellDisplay } from "../cell_display"
+import { decodeHtmlEntities } from '../visualizations/visualizationDataFunctions/util'
 import { boundsFor, distributeColumnWidths, measureColumns, WIDTH_SAMPLE_ROWS } from './column_widths'
-import { OVERLAY_CONTENT, OVERLAY_STACK, useOverlayPanel } from './overlay_panel'
-import { searchTerms } from './search_rows'
+import { OVERLAY_CONTENT, OVERLAY_STACK, useOverlayPanel } from '../overlay_panel'
+import { searchTerms } from '../search_rows'
 import { TableCards } from './table_cards'
 import { summaryColumns } from './card_summary'
-import { PHONE_QUERY, useMediaQuery } from './use_media_query'
+import { PHONE_QUERY, useMediaQuery } from '../use_media_query'
 
 export interface Props {
   /** The rows to show: the table after the search and the figures' filter chips. */

@@ -1,6 +1,6 @@
 import { TableWithContext } from './types'
-import { decodeHtmlEntities, displayTimestamp } from './visualization_plugin/visualizationDataFunctions/util'
-import { interpretTimestamp } from './visualization_plugin/visualizationDataFunctions/interpretTimestamp'
+import { decodeHtmlEntities, displayTimestamp } from './visualizations/visualizationDataFunctions/util'
+import { interpretTimestamp } from './visualizations/visualizationDataFunctions/interpretTimestamp'
 
 /** Per column, the function that turns a raw cell into its displayed text. A function returns
  *  null when the raw cell is shown as it is. A declared date column shows its timestamp

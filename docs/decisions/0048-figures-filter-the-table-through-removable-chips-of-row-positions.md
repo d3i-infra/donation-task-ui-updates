@@ -13,9 +13,9 @@ applies_to:
     - packages/data-collector/src/components/consent_form_viz/filters.ts
     - packages/data-collector/src/components/consent_form_viz/filter_chips.tsx
     - packages/data-collector/src/components/consent_form_viz/search_rows.ts
-    - packages/data-collector/src/components/consent_form_viz/visualization_plugin/figure.tsx
-    - packages/data-collector/src/components/consent_form_viz/visualization_plugin/figures/**
-    - packages/data-collector/src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/selectionRows.ts
+    - packages/data-collector/src/components/consent_form_viz/visualizations/figure.tsx
+    - packages/data-collector/src/components/consent_form_viz/visualizations/figures/**
+    - packages/data-collector/src/components/consent_form_viz/visualizations/visualizationDataFunctions/selectionRows.ts
 companions:
     - packages/python/port/helpers/port_config_validator.py
     - packages/python/tests/test_visualization_displays_match_typescript.py
@@ -41,7 +41,7 @@ A click in a figure adds a removable chip, held as row positions, that filters t
 - Every interactive figure offers the same picks in a list of its values that keyboard and screen-reader users can reach, folded by default and rendered only when open. Its toggle ("Choose from a list") is visually hidden until it has keyboard focus, so mouse and touch users see only the figure; it is never removed. Clicks in the SVG come in addition to that list, never instead of it. A figure drawn with real buttons, such as the calendar (each month, day or hour a labelled toggle button), is its own list.
 - The search text and the chips are view state in `TableContainer`. Layouts never own them (ADR-0047), and they never enter `serializeConsentData()` (ADR-0031).
 - "Delete N shown rows" deletes exactly the rows shown after every filter, then clears the search and the chips. Figures have no delete action of their own. This is the participant's own deletion, the one reduction ADR-0031 allows.
-- The `display` names live in `zVisualizationDisplay` (`visualization_plugin/types.ts`) and `VISUALIZATION_DISPLAYS` (`port_config_validator.py`); `test_visualization_displays_match_typescript.py` keeps them equal. The validator rejects an unknown `display` or a non-boolean `interactive`. The front end falls back to the defaults with a logged error, so a participant is never blocked.
+- The `display` names live in `zVisualizationDisplay` (`visualizations/types.ts`) and `VISUALIZATION_DISPLAYS` (`port_config_validator.py`); `test_visualization_displays_match_typescript.py` keeps them equal. The validator rejects an unknown `display` or a non-boolean `interactive`. The front end falls back to the defaults with a logged error, so a participant is never blocked.
 
 ## Why
 

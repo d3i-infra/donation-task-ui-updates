@@ -1,6 +1,6 @@
 import { ReactElement, useMemo } from 'react'
 import TextBundle from '@eyra/feldspar'
-import { resolveAll } from '../../locale/text'
+import { resolveAll } from '../../../locale/text'
 
 export interface Props {
   page: number

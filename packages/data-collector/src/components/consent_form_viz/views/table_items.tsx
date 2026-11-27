@@ -1,8 +1,8 @@
 import { useMemo, ReactElement } from 'react'
 import TextBundle from '@eyra/feldspar'
-import { resolveAll } from '../../locale/text'
-import { TableWithContext } from './types'
-import UndoSvg from './assets/images/undo.svg'
+import { resolveAll } from '../../../locale/text'
+import { TableWithContext } from '../types'
+import UndoSvg from '../assets/images/undo.svg'
 
 interface Props {
   table: TableWithContext

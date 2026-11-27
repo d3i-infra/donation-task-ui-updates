@@ -12,7 +12,7 @@ function makeTable (rows: Array<[string, string]>): Table {
 }
 
 // `DateColumnSpec.encoding` is zod output: a non-empty tuple the `.transform` builds once, at
-// the schema boundary (visualization_plugin/types.ts). This test builds a `Table` directly (no
+// the schema boundary (visualizations/types.ts). This test builds a `Table` directly (no
 // zod parse in the row loop, per ADR-0035), so it calls the real schema (`zDateColumnSpec.parse`)
 // for the spec, rather than reimplementing its normalisation by hand (ts-fix2-review check 1).
 function makeDateTable (

@@ -15,7 +15,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _TYPES_TS = (
     _REPO_ROOT
     / "packages" / "data-collector" / "src" / "components" / "consent_form_viz"
-    / "visualization_plugin" / "types.ts"
+    / "visualizations" / "types.ts"
 )
 
 _Z_DATE_ENCODING_RE = re.compile(

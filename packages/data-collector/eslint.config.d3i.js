@@ -20,11 +20,11 @@ export default [
   {
     // ADR-0035: per-row loops in the viz data pipeline must not construct
     // ICU machinery per call — hoist Intl formatters (see util.ts formatDate).
-    files: ['src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/**/*.{ts,tsx}'],
+    files: ['src/components/consent_form_viz/visualizations/visualizationDataFunctions/**/*.{ts,tsx}'],
     ignores: [
-      'src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/util.ts',
-      'src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/interpretTimestamp.ts',
-      'src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/**/*.test.ts',
+      'src/components/consent_form_viz/visualizations/visualizationDataFunctions/util.ts',
+      'src/components/consent_form_viz/visualizations/visualizationDataFunctions/interpretTimestamp.ts',
+      'src/components/consent_form_viz/visualizations/visualizationDataFunctions/**/*.test.ts',
     ],
     rules: {
       'no-restricted-syntax': [
@@ -42,8 +42,8 @@ export default [
     // consent-viz tree it is a per-render or per-row allocation.
     files: ['src/components/consent_form_viz/**/*.{ts,tsx}'],
     ignores: [
-      'src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/util.ts',
-      'src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/interpretTimestamp.ts',
+      'src/components/consent_form_viz/visualizations/visualizationDataFunctions/util.ts',
+      'src/components/consent_form_viz/visualizations/visualizationDataFunctions/interpretTimestamp.ts',
       'src/components/consent_form_viz/**/*.test.{ts,tsx}',
     ],
     rules: {

@@ -54,7 +54,7 @@ logger = logging.getLogger(__name__)
 
 #: Encodings the front end's interpretTimestamp knows (ADR-0043). Keep in step with
 #: zDateEncoding in
-#: packages/data-collector/src/components/consent_form_viz/visualization_plugin/types.ts
+#: packages/data-collector/src/components/consent_form_viz/visualizations/types.ts
 #: (test_date_encodings_match_typescript.py pins the two lists together).
 DATE_ENCODINGS: tuple[str, ...] = (
     "epoch-seconds", "epoch-micros", "iso-8601", "tiktok", "takeout-html", "meta-html",
@@ -62,7 +62,7 @@ DATE_ENCODINGS: tuple[str, ...] = (
 
 #: What a figure may show while filters are active (ADR-0048): all data with the filtered part
 #: highlighted, or only the filtered rows. Keep in step with VISUALIZATION_DISPLAYS in
-#: packages/data-collector/src/components/consent_form_viz/visualization_plugin/types.ts
+#: packages/data-collector/src/components/consent_form_viz/visualizations/types.ts
 #: (test_visualization_displays_match_typescript.py pins the two lists together).
 VISUALIZATION_DISPLAYS: tuple[str, ...] = ("highlight", "filtered")
 

@@ -1,6 +1,6 @@
 import { searchRows, searchTerms } from './search_rows'
 import { buildCellDisplay } from './cell_display'
-import { zDateColumnSpec } from './visualization_plugin/types'
+import { zDateColumnSpec } from './visualizations/types'
 
 const table = {
   head: { cells: ['Title', 'Date'] },

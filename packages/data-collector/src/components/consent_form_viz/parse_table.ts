@@ -1,5 +1,5 @@
 import { resolveText } from "../../locale/text"
-import { zTable } from "./visualization_plugin/types"
+import { zTable } from "./visualizations/types"
 import {
   TableContext,
   PropsUITable,

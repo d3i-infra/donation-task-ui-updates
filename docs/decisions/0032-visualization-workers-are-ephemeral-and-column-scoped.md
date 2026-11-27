@@ -3,20 +3,20 @@ status: accepted
 date: "2026-07-16"
 category: Data collector
 applies_to:
-    - packages/data-collector/src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/useVisualizationData.tsx
-    - packages/data-collector/src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/selectVisualizationColumns.ts
-    - packages/data-collector/src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/visualizationDataWorker.ts
+    - packages/data-collector/src/components/consent_form_viz/visualizations/visualizationDataFunctions/useVisualizationData.tsx
+    - packages/data-collector/src/components/consent_form_viz/visualizations/visualizationDataFunctions/selectVisualizationColumns.ts
+    - packages/data-collector/src/components/consent_form_viz/visualizations/visualizationDataFunctions/visualizationDataWorker.ts
 priority: default
 companions:
-    - packages/data-collector/src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/selectVisualizationColumns.test.ts
+    - packages/data-collector/src/components/consent_form_viz/visualizations/visualizationDataFunctions/selectVisualizationColumns.test.ts
 checks:
     - desc: the hook still projects columns before postMessage
       grep: 'selectVisualizationColumns\('
-      in: ["packages/data-collector/src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/useVisualizationData.tsx"]
+      in: ["packages/data-collector/src/components/consent_form_viz/visualizations/visualizationDataFunctions/useVisualizationData.tsx"]
       expect: present
     - desc: the hook still terminates its workers
       grep: 'worker\.terminate\(\)'
-      in: ["packages/data-collector/src/components/consent_form_viz/visualization_plugin/visualizationDataFunctions/useVisualizationData.tsx"]
+      in: ["packages/data-collector/src/components/consent_form_viz/visualizations/visualizationDataFunctions/useVisualizationData.tsx"]
       expect: present
 ---
 
