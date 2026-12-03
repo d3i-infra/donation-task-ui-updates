@@ -136,3 +136,24 @@ describe('parseTable help', () => {
     expect(parseTable(baseTable({ help: null }), 'en').help).toBeUndefined()
   })
 })
+
+describe('parseTable view and phone_view', () => {
+  it('shows view on every screen when phone_view is absent', () => {
+    const result = parseTable(baseTable({ view: 'cards' }), 'en')
+    expect(result.view).toBe('cards')
+    expect(result.phoneView).toBeUndefined()
+  })
+
+  it('takes phone_view as the view on a phone', () => {
+    const result = parseTable(baseTable({ phone_view: 'cards' }), 'en')
+    expect(result.view).toBe('table')
+    expect(result.phoneView).toBe('cards')
+  })
+
+  it('falls back to the table for an unknown phone_view, with a logged error', () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    expect(parseTable(baseTable({ phone_view: 'hologram' }), 'en').phoneView).toBe('table')
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+    errorSpy.mockRestore()
+  })
+})

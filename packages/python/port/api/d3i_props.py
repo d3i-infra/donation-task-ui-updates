@@ -25,8 +25,9 @@ class PropsUIPromptConsentFormTableViz:
         date_columns (Optional[dict]): Per date column, how the raw value is encoded (ADR-0043)
         date_locale (Optional[str]): BCP 47 locale the export rendered its dates in (Google, YouTube)
         display_timezone (Optional[str]): IANA zone the consent page displays and buckets in
-        summary_columns (Optional[list[str]]): One or two columns a row shows while folded on a phone; None uses the default (first column, first date column)
+        summary_columns (Optional[list[str]]): One or two columns a row shows while folded, on a phone and in the cards view; None uses the default (first column, first date column)
         view (Optional[str]): How the table's donated rows are presented, a name from ``TABLE_VIEWS``; None shows the table
+        phone_view (Optional[str]): The view on phones (narrower than 640 px), a name from ``TABLE_VIEWS``; None shows ``view`` on every screen
 
     Examples::
 
@@ -74,6 +75,7 @@ class PropsUIPromptConsentFormTableViz:
     display_timezone: Optional[str] = None
     summary_columns: Optional[list[str]] = None
     view: Optional[str] = None
+    phone_view: Optional[str] = None
 
     def translate_data_frame(self):
         if isinstance(self.data_frame, pd.DataFrame):
@@ -111,6 +113,8 @@ class PropsUIPromptConsentFormTableViz:
             dict["summary_columns"] = self.summary_columns
         if self.view:
             dict["view"] = self.view
+        if self.phone_view:
+            dict["phone_view"] = self.phone_view
         return dict
 
 
@@ -196,8 +200,9 @@ class PropsUIPromptUploadHelp:
 #: ``TABLE_VIEW_NAMES`` in
 #: packages/data-collector/src/components/consent_form_viz/views/view_names.ts
 #: (test_table_views_match_typescript.py pins the two lists together).
-#: ``timeline`` goes by the table's first declared date column (``date_columns``).
-TABLE_VIEWS: tuple[str, ...] = ("table", "timeline")
+#: ``timeline`` goes by the table's first declared date column (``date_columns``);
+#: ``cards`` shows the rows as the phone's cards at every width, for tables with many columns.
+TABLE_VIEWS: tuple[str, ...] = ("table", "timeline", "cards")
 
 #: The view used when a table configures none.
 DEFAULT_TABLE_VIEW = "table"

@@ -59,6 +59,9 @@ class TableConfig:
     view:
         Optional name of the view the table's donated rows are presented in
         (``d3i_props.TABLE_VIEWS``, ADR-0050). ``None`` shows the table.
+    phone_view:
+        Optional view for phones (screens narrower than 640 px), a name from the
+        same list. ``None`` shows ``view`` on every screen.
     """
 
     id: str
@@ -73,6 +76,7 @@ class TableConfig:
     help: props.Translatable | None = None
     summary_columns: list[str] | None = None
     view: str | None = None
+    phone_view: str | None = None
 
 
 def _build_config(
@@ -118,6 +122,7 @@ def _build_config(
             help=props.Translatable(entry["help"]) if entry.get("help") else None,
             summary_columns=entry.get("summary_columns"),
             view=entry.get("view"),
+            phone_view=entry.get("phone_view"),
         ))
     return configs
 
@@ -327,6 +332,7 @@ def run_extraction(reader, errors: Counter, config: list[TableConfig]) -> Extrac
             help=table_cfg.help,
             summary_columns=table_cfg.summary_columns,
             view=table_cfg.view,
+            phone_view=table_cfg.phone_view,
         )
         tables.append(table)
 

@@ -2,6 +2,7 @@ import { ComponentType } from 'react'
 import { TableViewName } from './view_names'
 import { Table, Props as TableViewProps } from './table'
 import { Timeline } from './timeline'
+import { Cards } from './cards'
 
 export type { TableViewProps }
 
@@ -13,5 +14,6 @@ export type { TableViewProps }
 // entry a compile error.
 export const tableViews: Record<TableViewName, ComponentType<TableViewProps>> = {
   table: Table,
-  timeline: Timeline
+  timeline: Timeline,
+  cards: Cards
 }

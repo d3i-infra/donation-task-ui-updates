@@ -48,6 +48,8 @@ export interface PropsUIPromptConsentFormTableViz {
   // How the table's donated rows are presented (views/view_names.ts, ADR-0050); absent shows
   // the table.
   view?: string
+  // The view on a phone (PHONE_QUERY); absent shows `view` there too.
+  phone_view?: string
 }
 
 export interface PropsUIPromptConsentFormViz {
@@ -84,6 +86,8 @@ export interface TableContext {
   displayTimezone?: string
   summaryColumns?: string[]
   view: TableViewName
+  /** The view on a phone; undefined shows `view` there too. */
+  phoneView?: TableViewName
 }
 
 export type TableWithContext = TableContext & PropsUITable

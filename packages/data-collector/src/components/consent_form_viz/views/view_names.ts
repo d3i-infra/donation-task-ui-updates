@@ -2,7 +2,7 @@
 // so it can be unit-tested and read by the Python test that pins it to TABLE_VIEWS in
 // packages/python/port/api/d3i_props.py.
 
-export const TABLE_VIEW_NAMES = ['table', 'timeline'] as const
+export const TABLE_VIEW_NAMES = ['table', 'timeline', 'cards'] as const
 export type TableViewName = typeof TABLE_VIEW_NAMES[number]
 
 export const DEFAULT_TABLE_VIEW: TableViewName = 'table'

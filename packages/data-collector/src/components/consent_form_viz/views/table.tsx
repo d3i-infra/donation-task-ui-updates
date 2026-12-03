@@ -58,10 +58,17 @@ export const Table = ({
   unfilteredRows,
   handleDelete,
   handleUndo,
-  pageSize = 7
-}: Props): ReactElement => {
+  pageSize = 7,
+  cards = false
+}: Props & {
+  /** Cards at every width: the cards view (cards.tsx). */
+  cards?: boolean
+}): ReactElement => {
   const [page, setPage] = useState(0)
   const phone = useMediaQuery(PHONE_QUERY)
+  // Cards only in the cards view (cards.tsx); on a phone too the table is a table, unless the
+  // config gives phones the cards view (`phone_view`).
+  const asCards = cards
   const columnNames = table.head.cells
   // The row whose cells wrap onto several lines instead of being cut off; one
   // at a time, so the table does not grow out of view.
@@ -129,8 +136,8 @@ export const Table = ({
     })
     observer.observe(element)
     return () => observer.disconnect()
-    // Again when the table returns after a phone's cards (a phone turned sideways).
-  }, [phone])
+    // Again when the table returns after the cards (a phone turned sideways, with `phone_view`).
+  }, [asCards])
 
   const items = useMemo(() => {
     const items: Array<PropsUITableRow | null> = new Array(pageSize).fill(null)
@@ -160,6 +167,13 @@ export const Table = ({
     () => columnNames.map((name) => table.headers?.[name] ?? name),
     [columnNames, table.headers]
   )
+  const summary = useMemo(
+    () => summaryColumns(columnNames, table.summaryColumns, table.dateColumns),
+    [columnNames, table.summaryColumns, table.dateColumns]
+  )
+  // Wider than a phone, a card is one line with its date in a column on the right; only a date
+  // fits that column, so a second summary column that is not one goes under the title as on a phone.
+  const wideCards = cards && !phone && summary[1] !== undefined && table.dateColumns?.[columnNames[summary[1]]] !== undefined
 
   // The widest sampled value per column, as displayed. Taken from originalBody
   // so the layout does not jump while the participant searches, deletes rows
@@ -245,20 +259,22 @@ export const Table = ({
         {/* overflow-hidden: the header band follows the box's rounded corners. */}
         <div className={`${OVERLAY_STACK} my-2 bg-grey6 rounded-md border-grey4 border-[0.2rem] overflow-hidden`}>
           <div className={OVERLAY_CONTENT} inert={overlay.open}>
-            {phone
+            {asCards
               ? (
-                // On a phone the rows are cards: every field readable, nothing to scroll sideways.
+                // The cards view: every field readable, nothing to scroll sideways.
                 <div className={`pb-2 ${empty ? 'hidden' : ''}`}>
                   <TableCards
                     rows={items.filter((item): item is PropsUITableRow => item != null)}
                     headerNames={headerNames}
                     cellDisplay={cellDisplay}
-                    summary={summaryColumns(columnNames, table.summaryColumns, table.dateColumns)}
+                    summary={summary}
                     search={search}
                     deleteOption={table.deleteOption}
                     onDelete={(rowId) => handleDelete?.([rowId])}
                     onShowFullValue={showFullValue}
                     text={text}
+                    wide={wideCards}
+                    valueLines={phone ? 3 : 6}
                   />
                 </div>
                 )

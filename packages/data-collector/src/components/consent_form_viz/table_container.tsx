@@ -6,6 +6,7 @@ import {
 } from "./types"
 import { Figure } from "./visualizations/figure"
 import { tableViews } from "./views"
+import { PHONE_QUERY, useMediaQuery } from "./use_media_query"
 import { SearchBar } from "./search_bar"
 import { searchRows } from "./search_rows"
 import { FilterChip, filterMask, keepRows, maskAt, rowPositions, toggleChip } from "./filters"
@@ -140,8 +141,10 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
     updateTable(id, newTable)
   }, [id, table, updateTable])
 
-  // The table's view: how its donated rows are presented (ADR-0050).
-  const View = tableViews[table.view]
+  // The table's view: how its donated rows are presented (ADR-0050), on a phone its own when
+  // the config gives one.
+  const phone = useMediaQuery(PHONE_QUERY)
+  const View = tableViews[phone && table.phoneView !== undefined ? table.phoneView : table.view]
 
   const unfilteredRows = table.body.rows.length
 

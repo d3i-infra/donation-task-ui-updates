@@ -176,5 +176,6 @@ export function parseTable(tableData: PropsUIPromptConsentFormTableViz, locale: 
     displayTimezone,
     summaryColumns,
     view: pickTableView(id, tableData.view),
+    phoneView: tableData.phone_view == null ? undefined : pickTableView(id, tableData.phone_view),
   }
 }

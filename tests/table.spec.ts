@@ -4,8 +4,8 @@ import * as path from 'path';
 /**
  * Consent-table cells (VITE_PLATFORM=example): columns sized to their content,
  * cut-off rows that expand on click or from their expand button, and a
- * tooltip saying what a click does. Below 640 px the rows are cards instead
- * (table_cards.tsx); 640 px is the narrowest width with the table.
+ * tooltip saying what a click does. Below 640 px the rows are cards instead,
+ * as the example table asks with `phone_view: "cards"` (table_cards.tsx).
  */
 
 async function openConsentPage(page: Page, width: number): Promise<void> {

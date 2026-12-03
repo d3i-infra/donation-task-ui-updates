@@ -605,6 +605,22 @@ def test_timeline_view_needs_a_date_column(monkeypatch, extra, rejected):
     assert bool([e for e in errors if "timeline needs a declared date column" in e]) is rejected
 
 
+@pytest.mark.parametrize("phone_view,extra,rejected", [
+    ("cards", {}, False),
+    ("table", {}, False),
+    ("hologram", {}, True),
+    ("timeline", {}, True),
+    ("timeline", {"date_columns": {"col_b": {"encoding": "iso-8601"}}}, False),
+])
+def test_phone_view_is_checked_like_view(monkeypatch, phone_view, extra, rejected):
+    monkeypatch.setattr(
+        "port.helpers.port_config_validator.read_config",
+        lambda platform: {"platform_info": {"name": "example"}, "tables": [_table(phone_view=phone_view, **extra)]},
+    )
+    errors, _ = validate("example")
+    assert bool([e for e in errors if ".phone_view:" in e]) is rejected
+
+
 @pytest.mark.parametrize("summary,rejected", [
     (["col_a"], False),
     (["col_a", "col_b"], False),

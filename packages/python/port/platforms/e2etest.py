@@ -175,9 +175,62 @@ def file_timeline_to_df(reader: ZipArchiveReader, errors: Counter) -> pd.DataFra
     return example.file_stats_to_df(reader, errors)[["basename", "size", "date_modified"]]
 
 
+def file_cards_to_df(reader: ZipArchiveReader, errors: Counter) -> pd.DataFrame:
+    """The text files' contents with their statistics, shown in the cards view (``tests/cards.spec.ts``).
+
+    Table documentation::
+
+        {
+          "summary": "The text of every .txt file in the zip archive, with the file's statistics, to test the cards view.",
+          "source_file": "every .txt member of the zip archive, and its central-directory entry",
+          "columns": {
+            "content": "The file's text, as UTF-8.",
+            "basename": "File name without directory path.",
+            "filename": "Full path of the file inside the zip archive.",
+            "size": "Uncompressed file size in bytes.",
+            "compressed_size": "Compressed size in bytes as stored in the zip.",
+            "date_modified": "ISO 8601 timestamp of the file's last-modified date recorded in the zip."
+          }
+        }
+
+    Table config::
+
+        {
+          "id": "example_file_cards",
+          "title": {
+            "en": "Notes",
+            "nl": "Notities"
+          },
+          "description": {
+            "en": "The text of each file, with its name, sizes and date.",
+            "nl": "De tekst van elk bestand, met de naam, de groottes en de datum."
+          },
+          "headers": {
+            "content":         {"en": "Text",                    "nl": "Tekst"},
+            "basename":        {"en": "File name",               "nl": "Bestandsnaam"},
+            "filename":        {"en": "Path",                    "nl": "Pad"},
+            "size":            {"en": "Size (bytes)",            "nl": "Grootte (bytes)"},
+            "compressed_size": {"en": "Compressed size (bytes)", "nl": "Gecomprimeerde grootte (bytes)"},
+            "date_modified":   {"en": "Date modified",           "nl": "Datum gewijzigd"}
+          },
+          "view": "cards",
+          "date_columns": {"date_modified": {"encoding": "iso-8601"}}
+        }
+    """
+    stats = example.file_stats_to_df(reader, errors)
+    if stats.empty:
+        return stats
+    stats = stats[stats["filename"].str.endswith(".txt")]
+    texts = [reader.raw(member).data.getvalue().decode("utf-8", errors="replace") for member in stats["filename"]]
+    df = stats.assign(content=texts)[["content", "basename", "filename", "size", "compressed_size", "date_modified"]]
+    # Newest first, ordered on the ISO text (ADR-0042: the cell is not parsed).
+    return df.sort_values("date_modified", ascending=False, kind="stable").reset_index(drop=True)
+
+
 EXTRACTOR_REGISTRY: dict[str, Callable[..., pd.DataFrame]] = {
     "file_stats_to_df": file_stats_to_df,
     "file_timeline_to_df": file_timeline_to_df,
+    "file_cards_to_df": file_cards_to_df,
 }
 
 

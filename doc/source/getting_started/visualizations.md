@@ -203,10 +203,11 @@ A table's rows can be presented in different ways, called views. Whatever the vi
 }
 ```
 
-There are two views:
+There are three views:
 
-- `"table"` (the default, also without `view`): the rows as a table with columns, and as cards on a phone (see below).
-- `"timeline"`: the rows by date. Three blocks pick a place in time: Year, Month and Day, the month shown as a calendar. Under them are the rows of the picked day, newest first, as cards that unfold to every field. "Show all of <month>" lists the whole month grouped by day, and the arrows step to the day before or after that has rows. Every year, month and day shows its number of rows in brackets and is greyed out without any; during a search or a figure's filter these are the numbers of matches, so the blocks show where the matches are. The timeline opens on the newest day. Rows whose date is empty or unreadable are under "No date". On a phone the blocks stack, and the years and the months are each one row you swipe sideways.
+- `"table"` (the default, also without `view`): the rows as a table with columns.
+- `"timeline"`: the rows by date. Three blocks pick a place in time: Year, Month and Day, the month shown as a calendar. Under them are the rows of the picked day, newest first, as cards that unfold to every field. Clicking the picked day again lists the whole month grouped by day, and the arrows step to the day before or after that has rows. Every year, month and day shows its number of rows in brackets and is greyed out without any; during a search or a figure's filter these are the numbers of matches, so the blocks show where the matches are. The timeline opens on the newest day. Rows whose date is empty or unreadable are under "No date". On a phone the blocks stack, and the years and the months are each one row you swipe sideways.
+- `"cards"`: the rows as one list of cards at every width, for a table with many columns, which a table would squeeze or scroll sideways. A folded card shows one column and its date: on a wide screen on one line, the date in a column on the right; on a phone the date under it. Clicking a card shows every other field. It uses the same summary columns as the cards on a phone (see below), and its search, deleting and paging are the table's.
 
 The timeline goes by the table's first column declared in `date_columns`, so it needs one:
 
@@ -222,7 +223,16 @@ A card's title is the table's first column that is not a date, or the first of `
 
 ### Tables on phones
 
-Below 640 px wide, a table shows its rows as a list of cards instead of columns, so nothing needs scrolling sideways. A folded card shows two lines: a title and, under it, a second line. Tapping a card unfolds it to every other field as label and value, and folds the card that was open before. The bin in a card's corner deletes the row.
+A table shows the same view on every screen, unless its config gives phones (below 640 px wide) a view of their own with `phone_view`, a name from the same list as `view`. Without `view` and `phone_view` a table is a table on a phone too, scrolling sideways when its columns do not fit. For a table with more than two or three columns, the cards usually read better on a phone:
+
+```json
+{
+  "id": "youtube_watch_history",
+  "phone_view": "cards"
+}
+```
+
+The cards show the rows as a list instead of columns, so nothing needs scrolling sideways. A folded card shows two lines: a title and, under it, a second line. Tapping a card unfolds it to every other field as label and value, and folds the card that was open before. The bin in a card's corner deletes the row.
 
 By default the title is the table's first column that is not a date, and the second line is the first column declared in `date_columns`, or else the next column. Watch history therefore reads as title and date, and search history as query and date. A table config can choose the columns itself:
 

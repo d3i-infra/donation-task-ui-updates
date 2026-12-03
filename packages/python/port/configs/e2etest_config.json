@@ -159,6 +159,62 @@
           "date_modified": "ISO 8601 timestamp of the file's last-modified date recorded in the zip."
         }
       }
+    },
+    {
+      "id": "example_file_cards",
+      "title": {
+        "en": "Notes",
+        "nl": "Notities"
+      },
+      "description": {
+        "en": "The text of each file, with its name, sizes and date.",
+        "nl": "De tekst van elk bestand, met de naam, de groottes en de datum."
+      },
+      "headers": {
+        "content": {
+          "en": "Text",
+          "nl": "Tekst"
+        },
+        "basename": {
+          "en": "File name",
+          "nl": "Bestandsnaam"
+        },
+        "filename": {
+          "en": "Path",
+          "nl": "Pad"
+        },
+        "size": {
+          "en": "Size (bytes)",
+          "nl": "Grootte (bytes)"
+        },
+        "compressed_size": {
+          "en": "Compressed size (bytes)",
+          "nl": "Gecomprimeerde grootte (bytes)"
+        },
+        "date_modified": {
+          "en": "Date modified",
+          "nl": "Datum gewijzigd"
+        }
+      },
+      "view": "cards",
+      "date_columns": {
+        "date_modified": {
+          "encoding": "iso-8601"
+        }
+      },
+      "extractor": "file_cards_to_df",
+      "documentation": {
+        "summary": "The text of every .txt file in the zip archive, with the file's statistics, to test the cards view.",
+        "source_file": "every .txt member of the zip archive, and its central-directory entry",
+        "columns": {
+          "content": "The file's text, as UTF-8.",
+          "basename": "File name without directory path.",
+          "filename": "Full path of the file inside the zip archive.",
+          "size": "Uncompressed file size in bytes.",
+          "compressed_size": "Compressed size in bytes as stored in the zip.",
+          "date_modified": "ISO 8601 timestamp of the file's last-modified date recorded in the zip."
+        }
+      }
     }
   ]
 }

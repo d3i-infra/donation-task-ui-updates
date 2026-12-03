@@ -86,3 +86,4 @@ Load the ADR(s) whose filename matches the area you are touching.
 - [0049 — On phones a table's rows are an accordion of cards](./0049-on-phones-a-table-s-rows-are-an-accordion-of-cards.md)
 - [0050 — A visualization either presents the donated data faithfully or gives insight; both are accessible](./0050-a-visualization-either-presents-the-donated-data-faithfully-or-gives-insight-both-are-accessible.md)
 - [0051 — The timeline view navigates a table's rows by year, month and day](./0051-the-timeline-view-navigates-a-table-s-rows-by-year-month-and-day.md)
+- [0052 — The cards view shows a table with many columns as one list of cards at every width](./0052-the-cards-view-shows-a-table-with-many-columns-as-one-list-of-cards-at-every-width.md)
