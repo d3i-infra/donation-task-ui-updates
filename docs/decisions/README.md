@@ -48,6 +48,7 @@ Load the ADR(s) whose filename matches the area you are touching.
 - [0026 — Stream PayloadFile uploads without materializing](./0026-stream-payloadfile-uploads-without-materializing.md)
 - [0040 — Present multi-part uploads as one archive-set](./0040-present-multi-part-uploads-as-one-archive-set.md)
 - [0042 — Donate the export's own value, never our reading of it](./0042-donate-the-export-s-own-value-never-our-reading-of-it.md)
+- [0053 — Skip unreadable items one at a time, count them, donate the counts and tell the participant](./0053-skip-unreadable-items-one-at-a-time-count-them-donate-the-counts-and-tell-the-participant.md)
 
 ### Testing
 

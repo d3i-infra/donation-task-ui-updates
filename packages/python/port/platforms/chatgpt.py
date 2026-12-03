@@ -31,10 +31,11 @@ import logging
 from collections import Counter
 from typing import Any, Callable
 
-import pandas as pd
 import json
+import pandas as pd
 
 import port.helpers.extraction_helpers as eh
+import port.helpers.port_helpers as ph
 import port.helpers.validate as validate
 from port.helpers.extraction_helpers import ZipArchiveReader
 from port.helpers.flow_builder import FlowBuilder
@@ -100,9 +101,8 @@ def _time_sort_key(value: Any) -> tuple[int, float]:
 
     ``value`` can be a native int/float (the common case), ``None`` or ``""``
     (a system/tool message with no timestamp), or — from a malformed export —
-    an unparsable string. All four must sort without raising: an exception
-    here would propagate to the broad ``except`` around the whole conversation
-    loop and silently drop every message in it, not just the bad one.
+    an unparsable string. All four must sort without raising: the sort runs
+    once over every row, so an exception here would lose the whole table.
     Empties and malformed values sort last (``(1, 0.0)``); real timestamps
     sort by their numeric value (``(0, float(value))``).
     """
@@ -126,8 +126,12 @@ def conversations_to_df(reader: ZipArchiveReader, errors: Counter) -> pd.DataFra
     Returns
     -------
     pd.DataFrame
-        Columns: ``conversation title``, ``role``, ``message``, ``content type``, ``model``, ``time``, ``message id``, ``reaction to``, ``hidden``, ``content references``, ``search_result_groups``.
-        Empty DataFrame when the file is absent or parsing fails.
+        Columns: ``conversation id``, ``conversation title``, ``role``, ``message``, ``content type``, ``model``, ``time``, ``message id``, ``reaction to``, ``hidden``, ``content references``, ``search_result_groups``.
+        Empty DataFrame when the file is absent or nothing in it could be read.
+
+    A part, conversation or message that cannot be read is skipped on its
+    own and counted under ``ph.SKIPPED_*`` in ``errors``, so the rest of the
+    export is kept (ADR-0053).
 
     Table documentation::
 
@@ -135,9 +139,10 @@ def conversations_to_df(reader: ZipArchiveReader, errors: Counter) -> pd.DataFra
           "summary": "Each row represents one message turn in a ChatGPT conversation, including the role (user or assistant), the message text, the model used, and the timestamp.",
           "source_file": "conversations files (conversations-000.json, conversations-001.json, ... or conversations.json)",
           "columns": {
+            "conversation id": "The export's id of the conversation the message belongs to; groups the messages of one conversation, as titles can repeat.",
             "conversation title": "Title of the conversation as stored in the export.",
             "role": "Role of the message author: 'user' or 'assistant'.",
-            "message": "Full text of the message.",
+            "message": "Full text of the message. Empty for a content type the extractor does not read; the content type column says which.",
             "content type": "The content type of the message, e.g. 'text', 'multimodal_text', 'thoughts', or 'reasoning_recap'.",
             "model": "ChatGPT model slug used to generate the assistant reply.",
             "time": "Time of the message (Unix seconds).",
@@ -162,6 +167,7 @@ def conversations_to_df(reader: ZipArchiveReader, errors: Counter) -> pd.DataFra
             "nl": "In deze tabel vind je je gesprekken met ChatGPT gesorteerd op tijd. Hieronder vind je een woordwolk, waarbij de grootte van de woorden aangeeft hoe vaak ze zijn gebruikt in de gesprekken."
           },
           "headers": {
+            "conversation id": {"en": "Conversation ID", "nl": "Gesprek-ID"},
             "conversation title": {"en": "Conversation title", "nl": "Gesprektitel"},
             "role": {"en": "Role", "nl": "Rol"},
             "message": {"en": "Message", "nl": "Bericht"},
@@ -197,91 +203,128 @@ def conversations_to_df(reader: ZipArchiveReader, errors: Counter) -> pd.DataFra
           "date_columns": {"time": {"encoding": "epoch-seconds"}}
         }
     """
-    results = reader.json_all(r"^conversations.*\.json")
-    if not results:
+    rows: list[dict] = []
+    # One part at a time: a part is released before the next is parsed.
+    for result in reader.json_each(r"^conversations.*\.json"):
+        part = result.data
+        del result
+        if not isinstance(part, list):
+            # Unreadable (invalid JSON, a failed read) or not a list of conversations.
+            errors[ph.SKIPPED_FILE] += 1
+            continue
+        for conversation in part:
+            try:
+                rows.extend(conversation_rows(conversation, errors))
+            except Exception as e:
+                logger.error("Skipped a conversation: %s", type(e).__name__)
+                errors[ph.SKIPPED_CONVERSATION] += 1
+        del part
+
+    if not rows:
         return pd.DataFrame()
-    conversations = [conv for result in results for conv in result.data]
+    rows.sort(key=lambda row: _time_sort_key(row["time"]))
+    return pd.DataFrame(rows)
 
-    datapoints = []
-    out = pd.DataFrame()
 
-    try:
-        for conversation in conversations:
-            title = conversation.get("title", "<no title>")
-            if not isinstance(conversation.get("mapping"), dict):
-                continue #not a valid conversation file, skip it
-            shown_ids = shown_message_ids(conversation)
-            for id, turn in conversation["mapping"].items():
+def conversation_rows(conversation: Any, errors: Counter) -> list[dict]:
+    """The rows of one conversation's messages.
 
-                if isinstance(turn.get('message'), dict):
-                    content_references = []
-                    if isinstance(turn['message'].get('metadata'), dict):
-                        content_references = json.dumps(turn['message']['metadata'].get('content_references', []))
-                
-                    search_result_groups = []
-                    if isinstance(turn['message'].get('metadata'), dict):
-                        search_result_groups = json.dumps(turn['message']['metadata'].get('search_result_groups', []))
+    A conversation without a ``mapping`` object is skipped and counted; so is
+    each message that cannot be read, on its own. A structural node (the
+    root, whose ``message`` is null) is not a message and is not counted.
+    """
+    if not isinstance(conversation, dict) or not isinstance(conversation.get("mapping"), dict):
+        errors[ph.SKIPPED_CONVERSATION] += 1
+        return []
+    conversation_id = conversation.get("conversation_id", conversation.get("id", ""))
+    if conversation_id is None:
+        conversation_id = ""
+    title = conversation.get("title", "<no title>")
+    shown_ids = shown_message_ids(conversation)
 
-                    message = ""
-                    content_type = ""
-                    if isinstance(turn['message'].get('content'), dict):
-                        content_type = turn['message']['content'].get('content_type', '')
-                        if content_type == 'text':
-                            message = turn['message']['content'].get('parts', '')
-                        elif content_type == 'multimodal_text':
-                            # parts mixes plain strings with dicts (image/audio
-                            # asset pointers, audio transcriptions); keep the text.
-                            parts = turn['message']['content'].get('parts', [])
-                            message = [
-                                part if isinstance(part, str) else part.get('text')
-                                for part in parts
-                                if isinstance(part, (str, dict))
-                            ]
-                        elif content_type == 'thoughts':
-                            message = turn['message']['content'].get('thoughts', {})
-                            message = [thought.get('summary') for thought in message if 'summary' in thought]
-                        elif content_type == 'reasoning_recap':
-                            message = turn['message']['content'].get('content', '')
-                        else:
-                            message = "[Unhandled content type: " + str(content_type) + ']'
-                        if isinstance(message, list):
-                            message = " ".join(part for part in message if isinstance(part, str))
+    rows = []
+    for message_id, turn in conversation["mapping"].items():
+        if not isinstance(turn, dict):
+            errors[ph.SKIPPED_MESSAGE] += 1
+            continue
+        if turn.get("message") is None:
+            continue
+        try:
+            row = message_row(message_id, turn, conversation_id, title, shown_ids)
+        except Exception as e:
+            logger.error("Skipped a message: %s", type(e).__name__)
+            errors[ph.SKIPPED_MESSAGE] += 1
+            continue
+        if row["role"] != "":
+            rows.append(row)
+    return rows
 
-                    denested_d = eh.dict_denester(turn)
-                    role = eh.find_item(denested_d, "role")
-                    model = eh.find_item(denested_d, "-model_slug")
-                    reaction_to = eh.find_item(denested_d, "parent")
-                    time = eh.find_item_raw(denested_d, "create_time")
-                    if time is None:
-                        # find_item_raw returns the export's own value (ADR-0042); a
-                        # JSON null (system/tool messages in newer exports) surfaces
-                        # as Python None. Keep the donated cell empty, not None —
-                        # never `find_item_raw(...) or ""`, which would also erase a
-                        # legitimate epoch of 0.
-                        time = ""
-                    datapoint = {
-                        "conversation title": title,
-                        "role": role,
-                        "message": message,
-                        "content type": content_type,
-                        "model": model,
-                        "time": time,
-                        "message id": id,
-                        "reaction to": reaction_to,
-                        "hidden": shown_ids is not None and id not in shown_ids,
-                        "content references": content_references,
-                        "search_result_groups": search_result_groups,
-                    }
-                    if role != "":
-                        datapoints.append(datapoint)
-        datapoints = sorted(datapoints, key=lambda d: _time_sort_key(d['time']))
-        out = pd.DataFrame(datapoints)
 
-    except Exception as e:
-        logger.error("Data extraction error: %s", e)
-        errors[type(e).__name__] += 1
+def message_row(message_id: str, turn: dict, conversation_id: Any, title: Any, shown_ids: set[str] | None) -> dict:
+    """One row for a mapping entry that holds a message; raises when the message cannot be read."""
+    message = turn["message"]
+    if not isinstance(message, dict):
+        raise TypeError("message is not an object")
+    metadata = message.get("metadata")
+    if not isinstance(metadata, dict):
+        metadata = {}
+    content = message.get("content")
+    denested_d = eh.dict_denester(turn)
+    # The message's own create_time (ADR-0042: the export's value); a missing
+    # or null one is "", never a create_time nested deeper in the message.
+    time = message.get("create_time", "")
+    if time is None:
+        time = ""
+    return {
+        "conversation id": conversation_id,
+        "conversation title": title,
+        "role": eh.find_item(denested_d, "role"),
+        "message": message_text(content),
+        "content type": content.get("content_type", "") if isinstance(content, dict) else "",
+        "model": eh.find_item(denested_d, "-model_slug"),
+        "time": time,
+        "message id": message_id,
+        "reaction to": eh.find_item(denested_d, "parent"),
+        "hidden": shown_ids is not None and message_id not in shown_ids,
+        "content references": json.dumps(metadata.get("content_references", [])),
+        "search_result_groups": json.dumps(metadata.get("search_result_groups", [])),
+    }
 
-    return out
+
+def message_text(content: Any) -> str:
+    """The text of a message's ``content``, for the content types the extractor reads.
+
+    Missing or null text gives an empty message, not an error. A content type
+    the extractor does not read also gives an empty message: the content type
+    column says what it was (ADR-0042: nothing of our own in the cell).
+    """
+    if not isinstance(content, dict):
+        return ""
+    content_type = content.get("content_type")
+    if content_type == "text":
+        return _join_text(content.get("parts"))
+    if content_type == "multimodal_text":
+        # parts mixes plain strings with objects (image and audio pointers,
+        # audio transcriptions); keep the text.
+        parts = content.get("parts")
+        parts = parts if isinstance(parts, list) else []
+        return _join_text([part.get("text") if isinstance(part, dict) else part for part in parts])
+    if content_type == "thoughts":
+        thoughts = content.get("thoughts")
+        thoughts = thoughts if isinstance(thoughts, list) else []
+        return _join_text([thought.get("summary") for thought in thoughts if isinstance(thought, dict)])
+    if content_type == "reasoning_recap":
+        return _join_text(content.get("content"))
+    return ""
+
+
+def _join_text(value: Any) -> str:
+    """Text from a string or a list of parts; parts that are not text are left out."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        return " ".join(part for part in value if isinstance(part, str))
+    return ""
 
 
 # ---------------------------------------------------------------------------

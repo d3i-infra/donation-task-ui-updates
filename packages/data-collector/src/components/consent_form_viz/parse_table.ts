@@ -177,5 +177,21 @@ export function parseTable(tableData: PropsUIPromptConsentFormTableViz, locale: 
     summaryColumns,
     view: pickTableView(id, tableData.view),
     phoneView: tableData.phone_view == null ? undefined : pickTableView(id, tableData.phone_view),
+    extractionErrors: extractionErrors(id, tableData.extraction_errors),
   }
+}
+
+/** The table's extraction error counts: whole numbers by key, `{}` when absent or malformed. */
+function extractionErrors (id: string, given: unknown): Record<string, number> {
+  if (given == null) return {}
+  if (typeof given !== "object" || Array.isArray(given)) {
+    console.error(`consent_form_viz: table "${id}" has invalid extraction_errors`, given)
+    return {}
+  }
+  const counts: Record<string, number> = {}
+  for (const [key, n] of Object.entries(given)) {
+    if (typeof n === "number" && Number.isInteger(n) && n >= 0) counts[key] = n
+    else console.error(`consent_form_viz: table "${id}" has an invalid extraction error count`, key, n)
+  }
+  return counts
 }

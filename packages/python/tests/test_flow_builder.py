@@ -653,3 +653,24 @@ class TestDisplayTimezone:
         flow = StubFlow()
         flow.generate_review_data_prompt(flow._tables)
         assert all(t.display_timezone is None for t in flow._tables)
+
+
+class TestOmittedDataNotice:
+    """What the extractor skipped is named on the consent page (ADR-0053)."""
+
+    def _consent_page(self, errors):
+        flow = StubFlow()
+        flow.extract_data = lambda file, validation: ExtractionResult(tables=flow._tables, errors=errors)
+        gen = flow.start_flow()
+        start_and_skip_logs(gen)
+        cmd = advance_past_logs(gen, make_payload_file())
+        assert isinstance(cmd, CommandUIRender)
+        return json.dumps(cmd.toDict(), ensure_ascii=False)
+
+    def test_skipped_items_are_named_before_review(self):
+        page = self._consent_page(Counter({"SkippedMessage": 2}))
+        assert '"notice"' in page and "Messages: 2" in page
+
+    def test_no_notice_when_nothing_was_left_out(self):
+        page = self._consent_page(Counter({"TimestampParseError": 1}))
+        assert '"notice"' not in page

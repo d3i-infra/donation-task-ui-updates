@@ -1,10 +1,58 @@
 import logging
+from typing import cast
 
 import port.api.d3i_props as d3i_props
 import port.api.props as props
 from port.api.commands import CommandSystemDonate, CommandSystemExit, CommandSystemLog, CommandUIRender
 
 _logger = logging.getLogger(__name__)
+
+#: Error-counter keys for data left out because it could not be read (ADR-0053).
+#: An extractor counts each skipped file part, conversation or message under
+#: one of these; the participant is told before review (omitted_data_notice),
+#: and the counts are donated with the table as its "extraction errors".
+SKIPPED_FILE = "SkippedFile"
+SKIPPED_CONVERSATION = "SkippedConversation"
+SKIPPED_MESSAGE = "SkippedMessage"
+
+_SKIPPED_LABELS = {
+    SKIPPED_FILE: {
+        "en": "Files or file parts", "nl": "Bestanden of bestandsdelen", "de": "Dateien oder Dateiteile",
+        "it": "File o parti di file", "es": "Archivos o partes de archivos",
+    },
+    SKIPPED_CONVERSATION: {
+        "en": "Conversations", "nl": "Gesprekken", "de": "Unterhaltungen",
+        "it": "Conversazioni", "es": "Conversaciones",
+    },
+    SKIPPED_MESSAGE: {
+        "en": "Messages", "nl": "Berichten", "de": "Nachrichten",
+        "it": "Messaggi", "es": "Mensajes",
+    },
+}
+
+
+def omitted_data_notice(errors) -> props.Translatable | None:
+    """A notice listing what could not be read and is left out, or None when nothing was.
+
+    Counts only, never exception or participant text (ADR-0023). Other error
+    counts (e.g. a timestamp that could not be read) leave nothing out and are
+    not named here; they are donated with the table all the same.
+    """
+    counts = [(key, errors.get(key, 0)) for key in _SKIPPED_LABELS]
+    counts = [(key, n) for key, n in counts if n > 0]
+    if not counts:
+        return None
+    intro = {
+        "en": "Not everything in your file could be read. The following could not be read, so it is not shown below and will not be shared:",
+        "nl": "Niet alles in uw bestand kon worden gelezen. Het volgende kon niet worden gelezen, staat daarom niet hieronder en wordt niet gedeeld:",
+        "de": "Nicht alles in Ihrer Datei konnte gelesen werden. Folgendes konnte nicht gelesen werden und wird daher unten nicht angezeigt und nicht geteilt:",
+        "it": "Non è stato possibile leggere tutto il contenuto del suo file. Quanto segue non è stato letto, quindi non è mostrato qui sotto e non verrà condiviso:",
+        "es": "No se ha podido leer todo el contenido de su archivo. Lo siguiente no se ha podido leer, por lo que no se muestra a continuación y no se compartirá:",
+    }
+    return props.Translatable(cast(props.Translations, {
+        lang: "\n".join([text] + [f"• {_SKIPPED_LABELS[key][lang]}: {n}" for key, n in counts])
+        for lang, text in intro.items()
+    }))
 
 
 def render_page(

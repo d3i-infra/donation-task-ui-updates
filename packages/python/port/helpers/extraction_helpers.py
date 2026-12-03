@@ -697,18 +697,29 @@ class ZipArchiveReader:
 
         Returns results sorted lexicographically by member path.
         Used for paginated exports (post_comments_1.json, _2.json, etc.).
+        Holds every parsed file at once; ``json_each`` holds one at a time.
+        """
+        return list(self.json_each(pattern))
+
+    def json_each(self, pattern: str) -> Iterator[JsonExtractionResult]:
+        """Like ``json_all``, but read, parse and yield one file at a time.
+
+        The generator keeps no reference to a file once it is yielded, so a
+        consumer that drops each result before asking for the next holds one
+        parsed file in memory, not every part of a large export at once.
         """
         matches = sorted(m for m in self.archive_members if re.search(pattern, m))
-        results = []
         for member in matches:
-            b = self._read_member_bytes(member)
-            raw = b.read()
+            raw = self._read_member_bytes(member).getvalue()
             if not raw:
-                results.append(JsonExtractionResult(found=True, data={}, member_path=member))
+                yield JsonExtractionResult(found=True, data={}, member_path=member)
                 continue
             data = _read_json(raw, _json_reader_bytes, errors=self.errors)
-            results.append(JsonExtractionResult(found=True, data=data, member_path=member))
-        return results
+            del raw  # the bytes are not needed once parsed
+            result = JsonExtractionResult(found=True, data=data, member_path=member)
+            del data
+            yield result
+            del result
 
     def csv(self, filename: str) -> CsvExtractionResult:
         """Extract and parse a CSV file.

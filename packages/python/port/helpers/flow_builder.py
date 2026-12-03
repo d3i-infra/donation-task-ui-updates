@@ -285,6 +285,8 @@ class FlowBuilder:
         # 8. Render consent form
         yield from ph.emit_log("info", f"[{self.platform_name}] Consent form shown")
         review_data_prompt = self.generate_review_data_prompt(result.tables)
+        # What could not be read is left out: say so before review (ADR-0053).
+        review_data_prompt.notice = ph.omitted_data_notice(result.errors)
         consent_result = yield ph.render_page(self.UI_TEXT["review_data_header"], review_data_prompt)
 
         # 9. Donate with per-platform key

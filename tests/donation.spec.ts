@@ -65,11 +65,13 @@ test('can remove rows from submission', async ({ page }) => {
   // The submitted data should not contain the deleted file
   expect(submittedData).not.toEqual(expect.stringContaining("hello_world.txt"));
   // It should contain the deleted row count (tables serialize as an array of
-  // { [tableId]: rows, "deleted row count": "N" } objects)
+  // { [tableId]: rows, "deleted row count": "N", "extraction errors": {...} } objects)
   const parsedData = JSON.parse(submittedData!);
   const tables = JSON.parse(parsedData.data!);
   const fileStats = tables.find((t: any) => 'example_file_stats' in t);
   expect(fileStats['deleted row count']).toEqual('1');
+  // The extraction error counts are always there, {} when nothing went wrong (ADR-0053).
+  expect(fileStats['extraction errors']).toEqual({});
 });
 
 test('can undo row removal before submission', async ({ page }) => {

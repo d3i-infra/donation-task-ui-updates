@@ -157,3 +157,18 @@ describe('parseTable view and phone_view', () => {
     errorSpy.mockRestore()
   })
 })
+
+describe('parseTable extraction_errors', () => {
+  it('keeps the counts the extractor sent, and is empty when there are none', () => {
+    expect(parseTable(baseTable({ extraction_errors: { SkippedMessage: 2 } }), 'en').extractionErrors).toEqual({ SkippedMessage: 2 })
+    expect(parseTable(baseTable({}), 'en').extractionErrors).toEqual({})
+  })
+
+  it('leaves out a count that is not a whole number, with a logged error', () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const given = { SkippedMessage: 1, Broken: 'x' } as unknown as Record<string, number>
+    expect(parseTable(baseTable({ extraction_errors: given }), 'en').extractionErrors).toEqual({ SkippedMessage: 1 })
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+    errorSpy.mockRestore()
+  })
+})

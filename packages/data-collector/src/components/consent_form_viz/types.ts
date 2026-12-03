@@ -50,6 +50,8 @@ export interface PropsUIPromptConsentFormTableViz {
   view?: string
   // The view on a phone (PHONE_QUERY); absent shows `view` there too.
   phone_view?: string
+  // Error counts from extracting this table, e.g. skipped messages; donated with it (ADR-0053).
+  extraction_errors?: Record<string, number>
 }
 
 export interface PropsUIPromptConsentFormViz {
@@ -61,6 +63,8 @@ export interface PropsUIPromptConsentFormViz {
   explainer?: { title?: Text; text?: Text; videoUrl?: string }
   // How the tables are presented (layouts/, ADR-0047); absent shows single_page.
   layout?: { default?: string; smallScreen?: string }
+  // A highlighted notice above the tables, e.g. that some data could not be read (ADR-0053).
+  notice?: Text | null
   tables: PropsUIPromptConsentFormTableViz[]
 }
 
@@ -88,6 +92,8 @@ export interface TableContext {
   view: TableViewName
   /** The view on a phone; undefined shows `view` there too. */
   phoneView?: TableViewName
+  /** Error counts from extracting the table, donated with it (ADR-0053). */
+  extractionErrors: Record<string, number>
 }
 
 export type TableWithContext = TableContext & PropsUITable

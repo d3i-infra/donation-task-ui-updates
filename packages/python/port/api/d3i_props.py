@@ -28,6 +28,7 @@ class PropsUIPromptConsentFormTableViz:
         summary_columns (Optional[list[str]]): One or two columns a row shows while folded, on a phone and in the cards view; None uses the default (first column, first date column)
         view (Optional[str]): How the table's donated rows are presented, a name from ``TABLE_VIEWS``; None shows the table
         phone_view (Optional[str]): The view on phones (narrower than 640 px), a name from ``TABLE_VIEWS``; None shows ``view`` on every screen
+        extraction_errors (dict[str, int]): Error counts from extracting this table, e.g. skipped messages (ADR-0053); donated with the table as "extraction errors"
 
     Examples::
 
@@ -76,6 +77,7 @@ class PropsUIPromptConsentFormTableViz:
     summary_columns: Optional[list[str]] = None
     view: Optional[str] = None
     phone_view: Optional[str] = None
+    extraction_errors: dict[str, int] = field(default_factory=dict)
 
     def translate_data_frame(self):
         if isinstance(self.data_frame, pd.DataFrame):
@@ -115,6 +117,7 @@ class PropsUIPromptConsentFormTableViz:
             dict["view"] = self.view
         if self.phone_view:
             dict["phone_view"] = self.phone_view
+        dict["extraction_errors"] = {key: int(n) for key, n in self.extraction_errors.items()}
         return dict
 
 
@@ -252,6 +255,7 @@ class PropsUIPromptConsentFormViz:
         donate_button (Optional[Translatable]): Optional text for the donate button.
         explainer (Optional[ConsentExplainer]): Overrides for the foldable explanation of the donation process.
         layout (Optional[ConsentLayout]): How the tables are presented; None shows the default layout.
+        notice (Optional[Translatable]): A highlighted notice above the tables, e.g. that some data could not be read (ADR-0053).
     """
     tables: list[PropsUIPromptConsentFormTableViz]
     description: Optional[props.Translatable] = None
@@ -259,6 +263,7 @@ class PropsUIPromptConsentFormViz:
     donate_button: Optional[props.Translatable] = None
     explainer: Optional[ConsentExplainer] = None
     layout: Optional[ConsentLayout] = None
+    notice: Optional[props.Translatable] = None
 
     def translate_tables(self):
         """
@@ -289,6 +294,8 @@ class PropsUIPromptConsentFormViz:
             dict["explainer"] = self.explainer.toDict()
         if self.layout:
             dict["layout"] = self.layout.toDict()
+        if self.notice:
+            dict["notice"] = self.notice.toDict()
         return dict
 
 

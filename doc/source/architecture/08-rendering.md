@@ -177,7 +177,9 @@ flowchart LR
 
 When the participant clicks "Yes, share for research", `serializeConsentData()`
 walks the (possibly modified) tables and produces a JSON string. This includes
-the remaining rows and a `"deleted row count"` per table. The result is sent
+the remaining rows, a `"deleted row count"` and the `"extraction errors"` per table
+(counts of what the extractor skipped because it could not be read, `{}` when nothing
+was; ADR-0053). The result is sent
 back to Python as `PayloadJSON`, where `FlowBuilder.start_flow()` passes it
 to `ph.donate()` → `CommandSystemDonate` → bridge → host.
 

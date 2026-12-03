@@ -318,7 +318,11 @@ def run_extraction(reader, errors: Counter, config: list[TableConfig]) -> Extrac
     """
     tables = []
     for table_cfg in config:
+        before = Counter(errors)
         df = table_cfg.extractor(reader, errors, **table_cfg.extractor_kwargs)
+        # This extractor's own counts are donated with its table (ADR-0053);
+        # `errors` keeps the total for the host log and the participant notice.
+        table_errors = errors - before
         if table_cfg.variables is not None:
             df = df[[c for c in table_cfg.variables if c in df.columns]]
         table = d3i_props.PropsUIPromptConsentFormTableViz(
@@ -333,6 +337,7 @@ def run_extraction(reader, errors: Counter, config: list[TableConfig]) -> Extrac
             summary_columns=table_cfg.summary_columns,
             view=table_cfg.view,
             phone_view=table_cfg.phone_view,
+            extraction_errors=dict(table_errors),
         )
         tables.append(table)
 
