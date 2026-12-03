@@ -13,7 +13,7 @@ import { Table } from '../types'
  * interpretTimestamp itself uses) rather than by fabricating a `{ encoding: [] }` sentinel spec
  * the schema forbids (ts-idiom-merged T49).
  */
-export function wallClockColumn (table: Table, raw: string[], column: string): { wall: Array<number | null>, unplotted: number } {
+export function wallClockColumn (table: Pick<Table, 'dateColumns' | 'displayTimezone' | 'dateLocale'>, raw: string[], column: string): { wall: Array<number | null>, unplotted: number } {
   const spec = table.dateColumns?.[column]
   const zone = resolveDisplayTimezone(table.displayTimezone)
   const ctx = { locale: table.dateLocale }

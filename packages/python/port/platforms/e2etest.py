@@ -136,8 +136,48 @@ def file_stats_to_df(reader: ZipArchiveReader, errors: Counter) -> pd.DataFrame:
     return example.file_stats_to_df(reader, errors)
 
 
+def file_timeline_to_df(reader: ZipArchiveReader, errors: Counter) -> pd.DataFrame:
+    """The same file statistics, shown in the timeline view (``tests/timeline.spec.ts``).
+
+    Table documentation::
+
+        {
+          "summary": "The files of the zip archive again, to test the timeline view.",
+          "source_file": "the zip archive itself (central directory)",
+          "columns": {
+            "basename": "File name without directory path.",
+            "size": "Uncompressed file size in bytes.",
+            "date_modified": "ISO 8601 timestamp of the file's last-modified date recorded in the zip."
+          }
+        }
+
+    Table config::
+
+        {
+          "id": "example_file_timeline",
+          "title": {
+            "en": "Files by date",
+            "nl": "Bestanden per datum"
+          },
+          "description": {
+            "en": "The same files, by the date they were last changed.",
+            "nl": "Dezelfde bestanden, op de datum waarop ze het laatst zijn gewijzigd."
+          },
+          "headers": {
+            "basename":      {"en": "File name",     "nl": "Bestandsnaam"},
+            "size":          {"en": "Size (bytes)",  "nl": "Grootte (bytes)"},
+            "date_modified": {"en": "Date modified", "nl": "Datum gewijzigd"}
+          },
+          "view": "timeline",
+          "date_columns": {"date_modified": {"encoding": "iso-8601"}}
+        }
+    """
+    return example.file_stats_to_df(reader, errors)[["basename", "size", "date_modified"]]
+
+
 EXTRACTOR_REGISTRY: dict[str, Callable[..., pd.DataFrame]] = {
     "file_stats_to_df": file_stats_to_df,
+    "file_timeline_to_df": file_timeline_to_df,
 }
 
 

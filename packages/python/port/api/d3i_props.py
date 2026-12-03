@@ -196,7 +196,8 @@ class PropsUIPromptUploadHelp:
 #: ``TABLE_VIEW_NAMES`` in
 #: packages/data-collector/src/components/consent_form_viz/views/view_names.ts
 #: (test_table_views_match_typescript.py pins the two lists together).
-TABLE_VIEWS: tuple[str, ...] = ("table",)
+#: ``timeline`` goes by the table's first declared date column (``date_columns``).
+TABLE_VIEWS: tuple[str, ...] = ("table", "timeline")
 
 #: The view used when a table configures none.
 DEFAULT_TABLE_VIEW = "table"

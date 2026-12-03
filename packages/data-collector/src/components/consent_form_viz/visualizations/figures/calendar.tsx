@@ -2,6 +2,7 @@ import { Fragment, ReactElement, useMemo } from 'react'
 import TextBundle from '@eyra/feldspar'
 import { resolveAll } from '../../../../locale/text'
 import { CalendarVisualizationData } from '../types'
+import { SHADES } from './calendar_shades'
 import {
   CalendarParts, CalendarUnit, calendarKey, calendarLabel, calendarMs, calendarNames, calendarParts, daysInMonth,
   hourLabel, hourRangeLabel
@@ -25,16 +26,6 @@ interface Count {
   // Among the filtered rows (display "highlight").
   s: number
 }
-
-// Shades of the app's primary blue by how many rows a cell holds, lightest first, with the
-// text colour each needs. Picked cells are yellow (tertiary) and cells outside the selection
-// grey, like the words of a word cloud.
-const SHADES: Array<[string, string]> = [
-  ['bg-[#E3EAFD]', 'text-grey1'],
-  ['bg-[#B3C6F8]', 'text-grey1'],
-  ['bg-[#4272EF]', 'text-white'],
-  ['bg-[#1E3FCC]', 'text-white']
-]
 
 // The months view: a header row and one row of month cells per year, plus the caption and legend.
 const MONTH_ROW_PX = 32

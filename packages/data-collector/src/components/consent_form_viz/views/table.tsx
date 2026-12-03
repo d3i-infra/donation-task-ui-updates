@@ -13,8 +13,6 @@ import {
 } from '../types'
 import DeleteSvg from '../assets/images/delete.svg'
 import { Pagination } from './pagination'
-import TextBundle from '@eyra/feldspar'
-import { resolveAll } from '../../../locale/text'
 import { TableItems } from "./table_items"
 import { PropsUITableRow } from "../types"
 import { resolveDisplayTimezone } from "../visualizations/visualizationDataFunctions/util"
@@ -24,6 +22,7 @@ import { boundsFor, distributeColumnWidths, measureColumns, WIDTH_SAMPLE_ROWS } 
 import { OVERLAY_CONTENT, OVERLAY_STACK, useOverlayPanel } from '../overlay_panel'
 import { searchTerms } from '../search_rows'
 import { TableCards } from './table_cards'
+import { getTranslations } from './table_texts'
 import { summaryColumns } from './card_summary'
 import { PHONE_QUERY, useMediaQuery } from '../use_media_query'
 
@@ -579,72 +578,3 @@ const magnifierIcon = (
     <path strokeLinecap='round' strokeLinejoin='round' d='m21 21-5.2-5.2M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15Z' />
   </svg>
 )
-
-function getTranslations (locale: string): Record<string, string> {
-  return resolveAll(translations, locale)
-}
-
-// de/it/es are provisional machine translations, like the rest of those locales.
-const translations = {
-  delete: new TextBundle()
-    .add('en', 'Delete')
-    .add('nl', 'Verwijder')
-    .add('de', 'Löschen')
-    .add('it', 'Elimina')
-    .add('es', 'Eliminar'),
-  deleteRow: new TextBundle()
-    .add('en', 'Delete row')
-    .add('nl', 'Rij verwijderen')
-    .add('de', 'Zeile löschen')
-    .add('it', 'Elimina riga')
-    .add('es', 'Eliminar fila'),
-  /** {n}: number of rows shown after search. */
-  deleteShown: new TextBundle()
-    .add('en', 'Delete all {n} shown')
-    .add('nl', 'Alle {n} getoonde verwijderen')
-    .add('de', 'Alle {n} angezeigten löschen')
-    .add('it', 'Elimina tutte le {n} mostrate')
-    .add('es', 'Eliminar las {n} mostradas'),
-  expandHint: new TextBundle()
-    .add('en', 'Click to show the full row')
-    .add('nl', 'Klik om de hele rij te tonen')
-    .add('de', 'Klicken, um die ganze Zeile anzuzeigen')
-    .add('it', 'Clicchi per mostrare l\'intera riga')
-    .add('es', 'Haga clic para mostrar la fila completa'),
-  collapseHint: new TextBundle()
-    .add('en', 'Click to show less')
-    .add('nl', 'Klik om minder te tonen')
-    .add('de', 'Klicken, um weniger anzuzeigen')
-    .add('it', 'Clicchi per mostrare meno')
-    .add('es', 'Haga clic para mostrar menos'),
-  showRow: new TextBundle()
-    .add('en', 'Show full row')
-    .add('nl', 'Hele rij tonen')
-    .add('de', 'Ganze Zeile anzeigen')
-    .add('it', 'Mostra l\'intera riga')
-    .add('es', 'Mostrar la fila completa'),
-  showLess: new TextBundle()
-    .add('en', 'Show less')
-    .add('nl', 'Minder tonen')
-    .add('de', 'Weniger anzeigen')
-    .add('it', 'Mostra meno')
-    .add('es', 'Mostrar menos'),
-  expandColumn: new TextBundle()
-    .add('en', 'Show full row')
-    .add('nl', 'Hele rij tonen')
-    .add('de', 'Ganze Zeile anzeigen')
-    .add('it', 'Mostra l\'intera riga')
-    .add('es', 'Mostrar la fila completa'),
-  readMore: new TextBundle()
-    .add('en', 'Read more')
-    .add('nl', 'Lees meer')
-    .add('de', 'Weiterlesen')
-    .add('it', 'Leggi tutto')
-    .add('es', 'Leer más'),
-  readMoreHint: new TextBundle()
-    .add('en', 'Click to read the full text')
-    .add('nl', 'Klik om de volledige tekst te lezen')
-    .add('de', 'Klicken, um den ganzen Text zu lesen')
-    .add('it', 'Clicchi per leggere il testo completo')
-    .add('es', 'Haga clic para leer el texto completo')
-}

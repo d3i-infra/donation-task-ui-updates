@@ -507,6 +507,12 @@ def validate(platform: str) -> tuple[list[str], list[str]]:
         if isinstance(view, str) and view not in TABLE_VIEWS:
             names = ", ".join(repr(name) for name in TABLE_VIEWS)
             errors.append(f"{prefix}.view: unknown view {view!r}; use one of {names}")
+        # The timeline navigates the rows by date, so it needs a column to read one from; without
+        # it the front end shows the table.
+        if view == "timeline" and not entry.get("date_columns"):
+            errors.append(
+                f"{prefix}.view: the timeline needs a declared date column; add the column to date_columns"
+            )
 
         # 3c. summary_columns: one or two of the table's own columns, shown by a folded row
         # on a phone (table_cards.tsx).

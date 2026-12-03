@@ -1,6 +1,7 @@
 import { ComponentType } from 'react'
 import { TableViewName } from './view_names'
 import { Table, Props as TableViewProps } from './table'
+import { Timeline } from './timeline'
 
 export type { TableViewProps }
 
@@ -11,5 +12,6 @@ export type { TableViewProps }
 // (packages/python/port/api/d3i_props.py), and an entry here; the Record type makes a missing
 // entry a compile error.
 export const tableViews: Record<TableViewName, ComponentType<TableViewProps>> = {
-  table: Table
+  table: Table,
+  timeline: Timeline
 }

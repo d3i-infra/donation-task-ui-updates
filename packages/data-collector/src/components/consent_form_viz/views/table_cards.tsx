@@ -18,6 +18,11 @@ interface Props {
   // Opens a value in full over the table, level with `opener`.
   onShowFullValue: (opener: HTMLElement, column: number, shown: string) => void
   text: Record<string, string>
+  // Text in front of the title, such as the clock time in the timeline (timeline.tsx).
+  lead?: (row: PropsUITableRow) => string | undefined
+  // The open card, when the parent keeps it (the timeline's day groups share one accordion).
+  open?: string | null
+  onOpenChange?: (rowId: string | null) => void
 }
 
 /**
@@ -28,9 +33,11 @@ interface Props {
  * card open before it, like the table's rows. The bin in the corner removes the row, folded or
  * not.
  */
-export function TableCards ({ rows, headerNames, cellDisplay, summary, search, deleteOption, onDelete, onShowFullValue, text }: Props): ReactElement {
+export function TableCards ({ rows, headerNames, cellDisplay, summary, search, deleteOption, onDelete, onShowFullValue, text, lead, open: openProp, onOpenChange }: Props): ReactElement {
   const searchWords = useMemo(() => searchTerms(search), [search])
-  const [open, setOpen] = useState<string | null>(null)
+  const [openState, setOpenState] = useState<string | null>(null)
+  const open = openProp !== undefined ? openProp : openState
+  const setOpen = onOpenChange ?? setOpenState
   const baseId = useId()
   const [titleColumn, secondColumn] = summary
   const highlight = (shown: string): ReactElement => (
@@ -45,6 +52,7 @@ export function TableCards ({ rows, headerNames, cellDisplay, summary, search, d
         const isOpen = open === row.id
         const detailsId = `${baseId}-${r}`
         const rest = row.cells.map((_, j) => j).filter((j) => !summary.includes(j))
+        const before = lead?.(row)
         return (
           <li key={row.id} className={`relative border-b-2 border-grey4 ${isOpen ? 'bg-[#EEF2FB]' : ''}`}>
             {/* The summary is the toggle: title and second line, with a chevron. */}
@@ -58,6 +66,7 @@ export function TableCards ({ rows, headerNames, cellDisplay, summary, search, d
               <span className={`mt-[2px] shrink-0 text-primary motion-safe:transition-transform ${isOpen ? 'rotate-90' : ''}`} aria-hidden='true'>
                 <svg viewBox='0 0 24 24' className='w-5 h-5' fill='none' stroke='currentColor' strokeWidth='2.5'><path strokeLinecap='round' strokeLinejoin='round' d='M9 6l6 6-6 6' /></svg>
               </span>
+              {before !== undefined && <span className='shrink-0 min-w-[3rem] text-grey1 font-bold tabular-nums'>{before}</span>}
               <span className='min-w-0 flex-1'>
                 {/* Folded: clamped (line-clamp sets its own display, so no `block` then). */}
                 <span data-cell-text className={`font-bold break-words ${isOpen ? 'block' : 'line-clamp-2'}`}>{highlight(shown(titleColumn))}</span>
@@ -81,10 +90,11 @@ export function TableCards ({ rows, headerNames, cellDisplay, summary, search, d
               </button>
             )}
             {/* Unfolded: the other fields as label and value. Labels take the width their words
-                need, at most 40%, so they wrap only at spaces; values get the rest. */}
+                need, at most 40%, so they wrap only at spaces; values get the rest. Each pair lines up on
+                its first line of text: the label is in a smaller font than the value. */}
             <div id={detailsId} hidden={!isOpen}>
               {isOpen && rest.length > 0 && (
-                <dl className='grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-3 gap-y-1 pl-9 pr-3 pb-3'>
+                <dl className='grid grid-cols-[fit-content(40%)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 pl-9 pr-3 pb-3'>
                   {rest.map((j) => (
                     // One <div> per label-value pair, as a <dl> asks; `contents` keeps the grid.
                     <div key={j} className='contents'>

@@ -7,11 +7,14 @@ import UndoSvg from '../assets/images/undo.svg'
 interface Props {
   table: TableWithContext
   searchedTable: TableWithContext
+  /** In place of the row count, the count of the part shown, such as the timeline's day or month
+   *  ("4 rows for this day out of 11 in total"). */
+  part?: string
   handleUndo: () => void
   locale: string
 }
 
-export const TableItems = ({ table, searchedTable, handleUndo, locale }: Props): ReactElement => {
+export const TableItems = ({ table, searchedTable, part, handleUndo, locale }: Props): ReactElement => {
   const text = useMemo(() => getTranslations(locale), [locale])
 
   const deleted = table.deletedRowCount
@@ -26,6 +29,7 @@ export const TableItems = ({ table, searchedTable, handleUndo, locale }: Props):
 
   function rowsLabel (): string {
     if (n === 0) return text.noData
+    if (part !== undefined) return part
     if (searched < n) return searchLabel + ' / ' + nLabel + ' ' + text.rows
     return nLabel + ' ' + text.rows
   }

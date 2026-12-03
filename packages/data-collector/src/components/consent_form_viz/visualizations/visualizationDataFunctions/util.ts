@@ -387,3 +387,15 @@ export function hourRangeLabel(hour: number, locale: string): string {
   const end = hour === 23 ? hourLabel(0, locale).replace(/^0?0/, "24") : hourLabel(hour + 1, locale);
   return `${hourLabel(hour, locale)}\u2013${end}`;
 }
+
+const clockFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** The clock time of a wall-clock moment, in the UI locale: "14:05" (24-hour clock). */
+export function clockLabel(ms: number, locale: string): string {
+  let formatter = clockFormatters.get(locale);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
+    clockFormatters.set(locale, formatter);
+  }
+  return formatter.format(new Date(ms));
+}

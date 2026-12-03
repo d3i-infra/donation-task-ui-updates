@@ -592,6 +592,19 @@ def test_view_is_a_known_name(monkeypatch, view, rejected):
     assert bool([e for e in errors if ".view:" in e]) is rejected
 
 
+@pytest.mark.parametrize("extra,rejected", [
+    ({"date_columns": {"col_b": {"encoding": "iso-8601"}}}, False),
+    ({}, True),
+])
+def test_timeline_view_needs_a_date_column(monkeypatch, extra, rejected):
+    monkeypatch.setattr(
+        "port.helpers.port_config_validator.read_config",
+        lambda platform: {"platform_info": {"name": "example"}, "tables": [_table(view="timeline", **extra)]},
+    )
+    errors, _ = validate("example")
+    assert bool([e for e in errors if "timeline needs a declared date column" in e]) is rejected
+
+
 @pytest.mark.parametrize("summary,rejected", [
     (["col_a"], False),
     (["col_a", "col_b"], False),

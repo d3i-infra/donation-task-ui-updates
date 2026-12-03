@@ -203,7 +203,22 @@ A table's rows can be presented in different ways, called views. Whatever the vi
 }
 ```
 
-Without `view` a table is shown as a table, which is currently the only view. The validator rejects an unknown name; the front end then shows the table.
+There are two views:
+
+- `"table"` (the default, also without `view`): the rows as a table with columns, and as cards on a phone (see below).
+- `"timeline"`: the rows by date. Three blocks pick a place in time: Year, Month and Day, the month shown as a calendar. Under them are the rows of the picked day, newest first, as cards that unfold to every field. "Show all of <month>" lists the whole month grouped by day, and the arrows step to the day before or after that has rows. Every year, month and day shows its number of rows in brackets and is greyed out without any; during a search or a figure's filter these are the numbers of matches, so the blocks show where the matches are. The timeline opens on the newest day. Rows whose date is empty or unreadable are under "No date". On a phone the blocks stack, and the years and the months are each one row you swipe sideways.
+
+The timeline goes by the table's first column declared in `date_columns`, so it needs one:
+
+```json
+{
+  "id": "youtube_watch_history",
+  "view": "timeline",
+  "date_columns": {"Date": {"encoding": "iso-8601"}}
+}
+```
+
+A card's title is the table's first column that is not a date, or the first of `summary_columns`; the time of day comes before it. The validator rejects an unknown view name, and a timeline without `date_columns`; the front end then shows the table.
 
 ### Tables on phones
 
