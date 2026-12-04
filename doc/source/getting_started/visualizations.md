@@ -120,7 +120,7 @@ Word clouds take a text column as input and size each term by its frequency. `to
 Every visualization requires:
 
 - **`title`**: Translation dictionary — `{"en": "...", "nl": "..."}`.
-- **`type`**: `"bar"`, `"line"`, `"area"`, or `"wordcloud"`.
+- **`type`**: `"bar"`, `"line"`, `"area"`, `"wordcloud"`, `"calendar"` or `"tiles"`.
 - **`height`** *(optional)*: Chart height in pixels.
 - **`help`** *(optional)*: Translation dictionary shown from the help button next to the title. Without it, participants see a default explanation for the visualization type.
 - **`interactive`** *(optional, default `true`)*: Whether participants can click the figure to filter the table. See [Filtering through figures](#filtering-through-figures).
@@ -307,6 +307,63 @@ With `"display": "filtered"` a pick narrows the calendar's own data, so it zooms
   "title": {"en": "When you watched videos", "nl": "Wanneer je video's bekeek"},
   "type": "calendar",
   "dateColumn": "Timestamp"
+}
+```
+
+### Tiles (`"tiles"`)
+
+A row of tiles, each showing one statistic of the table in large type: a title, the value, a line of detail, an icon, and an explanation behind an "i" button. Tiles describe what will be donated: they change when the participant deletes rows, but not with the search or a figure's filter. One to three tiles share a line; more wrap into two or three columns. On a phone two tiles share a line, without their icons. Tapping or clicking a tile, or its "i", turns it over to its explanation, and again back to the statistic.
+
+A statistic is defined by the type of the column it reads, never by platform, so the same statistics work on any table. Declare each column's type in the table's `column_types` (dates go in `date_columns`, which also gives their encoding):
+
+```json
+"column_types": {"conversation id": "identifier", "role": "category", "message": "text", "hidden": "boolean", "search_result_groups": "list"}
+```
+
+The types are `identifier`, `category`, `text`, `number`, `boolean`, `list` and `date`. This list is provisional: it will follow the column types of the extractor redesign. The validator rejects a statistic on a column whose type it does not read, or on a column without a declared type.
+
+| Statistic | Reads | Gives |
+|---|---|---|
+| `rows` | (no column) | the number of rows |
+| `distinct` | identifier, category | the number of different values |
+| `per_value` + `measure` | identifier, category | the rows per value, as its `median`, `mean`, `max` or `min` |
+| `most_common` + `output` | identifier, category, date | the most common `value` (default), its `count` or its `share`; a date needs a `dateFormat`: `year`, `month`, `day`, `hour_cycle`, `weekday_cycle` or `month_cycle` |
+| `share` + `is` | category | the share of rows with that value (or one of a list of values) |
+| `share_true` | boolean | the share of rows that are true |
+| `share_nonempty` | list, text | the share of rows that hold something |
+| `earliest`, `latest` | date | the first or last date, at `dateFormat` `year`, `month` or `day` (default) |
+| `top_word` + `output` | text | the word in the most rows (`value`, default) or in how many rows (`count`); very common words are left out, as in the word cloud |
+| `number` + `measure` | number | the `sum`, `median`, `mean`, `max` or `min` |
+
+Each tile takes:
+
+- **`title`**, and optionally **`help`** (the explanation): translation dictionaries.
+- **`stats`**: named statistics, each one value. The names are filled into the texts below by name, in braces.
+- **`value`** *(optional)*: the large text, as `{"en": "{median} messages"}`. Without it, the first statistic.
+- **`detail`** *(optional)*: the line under it, as `{"en": "in {conversations} conversations"}`.
+- **`where`** *(optional)*: counts only the rows whose identifier, category or boolean column `is` the given value (or one of a list).
+- **`icon`** *(optional)*: a [Lucide](https://lucide.dev/icons) icon by name, as `"message-circle"`.
+- **`color`** *(optional)*: `blue`, `orange`, `green`, `purple`, `teal`, `pink`, `yellow`, `coral` or `slate`. Tiles without one take these in order.
+
+Numbers, shares and dates are shown in the participant's language. A statistic without a value (no rows left, or none readable) shows a dash.
+
+```json
+{
+  "title": {"en": "Your ChatGPT use at a glance", "nl": "Uw ChatGPT-gebruik in één oogopslag"},
+  "type": "tiles",
+  "tiles": [
+    {
+      "title": {"en": "Messages you sent", "nl": "Berichten die u stuurde"},
+      "help": {"en": "Every message you wrote to ChatGPT.", "nl": "Elk bericht dat u aan ChatGPT schreef."},
+      "icon": "send",
+      "where": {"column": "role", "is": "user"},
+      "stats": {
+        "messages": {"statistic": "rows"},
+        "conversations": {"statistic": "distinct", "column": "conversation id"}
+      },
+      "detail": {"en": "in {conversations} conversations", "nl": "in {conversations} gesprekken"}
+    }
+  ]
 }
 ```
 

@@ -93,6 +93,36 @@ test('a removed message can be restored, a deleted conversation undone, and neit
   expect(conversations['extraction errors']).toEqual({ SkippedConversation: 1, SkippedMessage: 1 })
 })
 
+test('the tiles describe the whole table: a deletion changes them, the search does not', async ({ page }) => {
+  const errors = await openConsentPage(page)
+  await expect(page.getByRole('heading', { name: 'Your ChatGPT use at a glance' })).toBeVisible()
+  const conversations = page.getByRole('region', { name: 'Conversations', exact: true })
+  const count = conversations.locator('p').first()
+  await expect(count).toHaveText('15')
+  await expect(page.getByRole('region', { name: 'A conversation usually has' })).toContainText('messages')
+
+  await page.getByRole('searchbox').fill('umbrella')
+  await expect(list(page)).toHaveCount(1)
+  await expect(count).toHaveText('15')
+  await page.getByRole('searchbox').fill('')
+
+  await page.getByRole('button', { name: 'Delete conversation: Partly damaged' }).click()
+  await expect(count).toHaveText('14')
+
+  // The explanation takes the statistic's place: by the "i", closed with Escape; or by a tap
+  // anywhere on the tile, and back.
+  const explanation = conversations.getByText('How is this counted?')
+  await conversations.getByRole('button', { name: 'About: Conversations' }).click()
+  await expect(explanation).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(explanation).toHaveCount(0)
+  await count.click()
+  await expect(explanation).toBeVisible()
+  await explanation.click()
+  await expect(explanation).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
 test('on a phone the list and the open conversation take turns', async ({ page }) => {
   const errors = await openConsentPage(page, 390)
   await page.getByRole('button', { name: 'Open conversation: Weekend in Utrecht' }).click()

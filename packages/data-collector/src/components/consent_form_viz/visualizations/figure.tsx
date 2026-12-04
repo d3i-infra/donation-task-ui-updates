@@ -1,6 +1,6 @@
 import {
   VisualizationData, ChartVisualizationData, TextVisualizationData, Table, zVisualizationType,
-  DEFAULT_VISUALIZATION_DISPLAY, VISUALIZATION_DISPLAYS
+  DEFAULT_VISUALIZATION_DISPLAY, VISUALIZATION_DISPLAYS, TilesVisualization
 } from './types'
 import { memo, useEffect, useId, useMemo, useState, ReactElement } from 'react'
 
@@ -9,6 +9,7 @@ import useVisualizationData, { computeSelectionRows } from './visualizationDataF
 import RechartsGraph from './figures/recharts_graph'
 import VisxWordcloud from './figures/d3_wordcloud'
 import Calendar from './figures/calendar'
+import { TilesFigure } from './figures/tiles'
 import { calendarLabel } from './visualizationDataFunctions/util'
 import { figureSummary } from './figure_summary'
 import { cloudWords } from './figures/cloud_words'
@@ -57,10 +58,14 @@ export const Figure = ({ tableInput, visualizationInput, locale, ...filter }: Fi
     return <div />
   }
 
+  const visualization = visualizationValidator.data
+  // Tiles describe the whole table: no frame, no filter (ADR-0058).
+  if (visualization.type === 'tiles') return <TilesFigure table={tableInput} visualization={visualization} locale={locale} />
+
   return (
     <FigureComponent
       table={tableInput}
-      visualization={visualizationValidator.data}
+      visualization={visualization}
       locale={locale}
       {...filter}
     />
@@ -86,7 +91,7 @@ function withValidFilterSettings (input: any): any {
 
 export interface ValidatedFigureProps extends FilterProps {
   table: Table
-  visualization: z.infer<typeof zVisualizationType>
+  visualization: Exclude<z.infer<typeof zVisualizationType>, TilesVisualization>
   locale: string
 }
 

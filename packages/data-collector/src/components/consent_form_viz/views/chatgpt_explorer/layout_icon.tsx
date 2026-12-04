@@ -7,7 +7,7 @@
 import { lazy, Suspense } from 'react'
 import { iconColorStyle } from './layoutStyles'
 
-const LucideByName = lazy(async () => await import('./lucide_by_name'))
+const LucideByName = lazy(async () => await import('../../icons/lucide_by_name'))
 
 const SIZES: Record<string, number> = { xs: 12, sm: 14, md: 16, lg: 20, xl: 24, '2xl': 32 }
 

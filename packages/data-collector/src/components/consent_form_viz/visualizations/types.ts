@@ -242,9 +242,104 @@ export interface CalendarVisualizationData {
   unplotted: number
 }
 
+// Tiles
+
+// A row of tiles, each one statistic of the whole table in large type (ADR-0058). A statistic is
+// defined by the type of the column it reads, never by platform; which column types each one
+// accepts is checked by the config validator (TILE_STATISTICS in port_config_validator.py, whose
+// names test_tiles_config.py pins to this list). Tiles follow deletions, not
+// the search or the figures' chips: they describe what will be donated.
+export const TILE_STATISTICS = [
+  'rows', 'distinct', 'per_value', 'most_common', 'share', 'share_true', 'share_nonempty',
+  'earliest', 'latest', 'top_word', 'number',
+] as const
+
+// The tiles' colours, by name; a tile without one takes them in order (tiles.tsx).
+export const TILE_COLORS = ['blue', 'orange', 'green', 'purple', 'teal', 'pink', 'yellow', 'coral', 'slate'] as const
+export type TileColor = typeof TILE_COLORS[number]
+
+// The rows a tile counts: those whose cell in `column` is one of `is`.
+export const zTileCondition = z.object({
+  column: z.string(),
+  is: z.union([z.string(), z.array(z.string()).nonempty()]),
+})
+export type TileCondition = z.infer<typeof zTileCondition>
+
+// A summary over values, rows per value or numbers.
+const zMeasure = z.enum(['median', 'mean', 'max', 'min'])
+// The calendar unit a date is shown at; the cycles group by hour of the day, weekday or month.
+export const zTileDateFormat = z.enum(['year', 'month', 'day', 'hour_cycle', 'weekday_cycle', 'month_cycle'])
+export type TileDateFormat = z.infer<typeof zTileDateFormat>
+// What a "most common" statistic gives: the value itself, how many rows have it, or their share.
+const zTopOutput = z.enum(['value', 'count', 'share'])
+
+export const zTileStatistic = z.discriminatedUnion('statistic', [
+  // The number of rows.
+  z.object({ statistic: z.literal('rows') }),
+  // The number of distinct values (an identifier, a category).
+  z.object({ statistic: z.literal('distinct'), column: z.string() }),
+  // How many rows a value has, summarised over the values (messages per conversation).
+  z.object({ statistic: z.literal('per_value'), column: z.string(), measure: zMeasure }),
+  // The value most rows have; a date grouped at `dateFormat` (the busiest hour).
+  z.object({ statistic: z.literal('most_common'), column: z.string(), dateFormat: zTileDateFormat.optional(), output: zTopOutput.optional() }),
+  // The share of rows whose value is one of `is`.
+  z.object({ statistic: z.literal('share'), column: z.string(), is: z.union([z.string(), z.array(z.string()).nonempty()]) }),
+  // The share of rows that are true.
+  z.object({ statistic: z.literal('share_true'), column: z.string() }),
+  // The share of rows whose list holds something.
+  z.object({ statistic: z.literal('share_nonempty'), column: z.string() }),
+  // The first or last date, shown at `dateFormat` (default: day).
+  z.object({ statistic: z.literal('earliest'), column: z.string(), dateFormat: z.enum(['year', 'month', 'day']).optional() }),
+  z.object({ statistic: z.literal('latest'), column: z.string(), dateFormat: z.enum(['year', 'month', 'day']).optional() }),
+  // The word most rows hold (the word cloud's words, without its stopwords), or in how many rows.
+  z.object({ statistic: z.literal('top_word'), column: z.string(), output: z.enum(['value', 'count']).optional() }),
+  // A sum or summary of a number column.
+  z.object({ statistic: z.literal('number'), column: z.string(), measure: z.union([zMeasure, z.literal('sum')]) }),
+])
+export type TileStatistic = z.infer<typeof zTileStatistic>
+
+export const zTile = z.object({
+  title: zTranslatable,
+  help: zTranslatable.optional(),
+  // A Lucide icon by name (lucide.dev/icons), as "message-circle".
+  icon: z.string().optional(),
+  color: z.enum(TILE_COLORS).optional(),
+  where: zTileCondition.optional(),
+  // Named statistics, each one value, filled into `value` and `detail` by name: "{n}".
+  stats: z.record(z.string().regex(/^\w+$/), zTileStatistic).refine((stats) => Object.keys(stats).length > 0, 'a tile needs a statistic'),
+  // The large text; by default the first statistic.
+  value: zTranslatable.optional(),
+  // The line under it.
+  detail: zTranslatable.optional(),
+})
+export type Tile = z.infer<typeof zTile>
+
+export const zTilesVisualization = zVisualizationProps.extend({
+  type: z.literal('tiles'),
+  tiles: z.array(zTile).nonempty(),
+})
+export type TilesVisualization = z.infer<typeof zTilesVisualization>
+
+// Internal types
+
+// One statistic's value, formatted for the participant's language when shown (tiles.tsx).
+// `date` is wall-clock milliseconds read as UTC (as formatDate reads them), at `format`.
+export type TileValue =
+  | { kind: 'number', value: number }
+  | { kind: 'percent', value: number }
+  | { kind: 'text', value: string }
+  | { kind: 'date', value: number, format: TileDateFormat }
+  | { kind: 'none' }
+
+export interface TilesVisualizationData {
+  type: 'tiles'
+  // Per tile, its statistics' values by name.
+  tiles: Array<Record<string, TileValue>>
+}
+
 // Visualization Type union
 
 export type VisualizationData = ChartVisualizationData | TextVisualizationData | CalendarVisualizationData
 
-export const zVisualizationType = z.union([zChartVisualization, zTextVisualization, zCalendarVisualization])
+export const zVisualizationType = z.union([zChartVisualization, zTextVisualization, zCalendarVisualization, zTilesVisualization])
 export type VisualizationType = z.infer<typeof zVisualizationType>

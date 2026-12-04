@@ -1,4 +1,4 @@
-import { DateFormat, Table } from "../types";
+import { DateFormat, Table, TileDateFormat, TileValue } from "../types";
 import { Interpretation } from "./interpretTimestamp";
 
 export function formatDate(
@@ -229,6 +229,65 @@ export function displayDay (interp: Interpretation, timeZone: string, locale: st
     dayFormatters.set(key, fmt)
   }
   return fmt.format(new Date(interp.status === 'instant' ? interp.epochMs : interp.wallClockMs))
+}
+
+/**
+ * The bucket a wall-clock time (milliseconds read as UTC, as wallClockColumn gives) falls in at
+ * `format`, as the wall-clock milliseconds that stand for it: the start of its year, month or day,
+ * or for a cycle a fixed day carrying its hour, weekday or month. Equal buckets give equal
+ * numbers, so a tile can count them (prepareTilesData.ts) and formatWallBucket name them.
+ */
+export function wallBucket (wallMs: number, format: TileDateFormat): number {
+  const d = new Date(wallMs)
+  switch (format) {
+    case 'year': return Date.UTC(d.getUTCFullYear(), 0, 1)
+    case 'month': return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)
+    case 'day': return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
+    case 'hour_cycle': return Date.UTC(2000, 0, 1, d.getUTCHours())
+    // 6 November 2023 is a Monday.
+    case 'weekday_cycle': return Date.UTC(2023, 10, 6 + ((d.getUTCDay() + 6) % 7))
+    case 'month_cycle': return Date.UTC(2000, d.getUTCMonth(), 1)
+  }
+}
+
+/** A wallBucket in the participant's language: "2026", "Jun 2026", "Jun 17, 2026", "21:00–22:00",
+ *  "Wednesday", "June". */
+export function formatWallBucket (bucketMs: number, format: TileDateFormat, locale: string): string {
+  const utc = { timeZone: 'UTC' }
+  switch (format) {
+    case 'year': return new Intl.DateTimeFormat(locale, { ...utc, year: 'numeric' }).format(bucketMs)
+    case 'month': return new Intl.DateTimeFormat(locale, { ...utc, year: 'numeric', month: 'short' }).format(bucketMs)
+    case 'day': return new Intl.DateTimeFormat(locale, { ...utc, dateStyle: 'medium' }).format(bucketMs)
+    case 'hour_cycle': {
+      // Always the 24-hour clock, in every language: shorter than "9:00 PM–10:00 PM".
+      const time = new Intl.DateTimeFormat(locale, { ...utc, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      return `${time.format(bucketMs)}–${time.format(bucketMs + 3_600_000)}`
+    }
+    case 'weekday_cycle': return new Intl.DateTimeFormat(locale, { ...utc, weekday: 'long' }).format(bucketMs)
+    case 'month_cycle': return new Intl.DateTimeFormat(locale, { ...utc, month: 'long' }).format(bucketMs)
+  }
+}
+
+const tileFormatters = new Map<string, { number: Intl.NumberFormat, percent: Intl.NumberFormat }>()
+
+/** A tile's statistic in the participant's language (tiles.tsx): numbers to one decimal, shares
+ *  as whole percentages, dates at their bucket; no value as a dash. */
+export function formatTileValue (value: TileValue, locale: string): string {
+  let fmt = tileFormatters.get(locale)
+  if (fmt === undefined) {
+    fmt = {
+      number: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
+      percent: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }),
+    }
+    tileFormatters.set(locale, fmt)
+  }
+  switch (value.kind) {
+    case 'number': return fmt.number.format(value.value)
+    case 'percent': return fmt.percent.format(value.value)
+    case 'text': return value.value
+    case 'date': return formatWallBucket(value.value, value.format, locale)
+    case 'none': return '–'
+  }
 }
 
 // `new Intl.DateTimeFormat` throws a RangeError for a `timeZone` the browser's ICU does not

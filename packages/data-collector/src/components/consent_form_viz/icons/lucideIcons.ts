@@ -1,5 +1,5 @@
-// The whole Lucide icon set by name, for layout_icon. Only imported by
-// lucide_by_name, so it's only loaded when a message has an icon.
+// The whole Lucide icon set by name, for the explorer's layout icons and the tiles' icons.
+// Only imported by lucide_by_name, so it's only loaded once an icon is shown.
 
 import * as lucide from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'

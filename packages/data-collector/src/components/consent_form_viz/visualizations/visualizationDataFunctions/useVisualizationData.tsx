@@ -1,4 +1,4 @@
-import { VisualizationType, VisualizationData, Table } from '../types'
+import { VisualizationType, VisualizationData, Table, TilesVisualization, TilesVisualizationData } from '../types'
 import { useEffect, useState } from 'react'
 import { selectVisualizationColumns } from './selectVisualizationColumns'
 import type { Selection } from './selectionRows'
@@ -87,4 +87,45 @@ export async function computeSelectionRows (table: Table, visualization: Visuali
     const input: WorkerInput = { kind: 'selection', table: selectVisualizationColumns(table, visualization), visualization, selection }
     worker.postMessage(input)
   })
+}
+
+/**
+ * A row of tiles' statistics (ADR-0058), over every row of `table` (the rows left after
+ * deletions; the search and the chips do not reach tiles). Computed again after a deletion or
+ * undo, in its own ephemeral worker over the projected columns, like a figure's data (ADR-0032).
+ */
+export function useTilesData (table: Table, visualization: TilesVisualization): [TilesVisualizationData | undefined, Status] {
+  const [data, setData] = useState<TilesVisualizationData>()
+  const [status, setStatus] = useState<Status>('loading')
+
+  useEffect(() => {
+    if (window.Worker === undefined) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- as in useVisualizationData: the status follows the worker this effect spawns and terminates (ADR-0032).
+      setStatus('error')
+      return
+    }
+    // The previous values stay shown until the new ones arrive (see useVisualizationData).
+    let ignore = false
+    const worker = new Worker(
+      new URL('./visualizationDataWorker.ts', import.meta.url), { type: 'module' })
+    worker.onmessage = (e: MessageEvent<{ status: Status, visualizationData: TilesVisualizationData }>) => {
+      if (ignore) return
+      setData(e.data.visualizationData)
+      setStatus(e.data.status)
+      worker.terminate()
+    }
+    worker.onerror = () => {
+      if (ignore) return
+      setStatus('error')
+      worker.terminate()
+    }
+    const input: WorkerInput = { kind: 'tiles', table: selectVisualizationColumns(table, visualization), visualization }
+    worker.postMessage(input)
+    return () => {
+      ignore = true
+      worker.terminate()
+    }
+  }, [table, visualization])
+
+  return [data, status]
 }

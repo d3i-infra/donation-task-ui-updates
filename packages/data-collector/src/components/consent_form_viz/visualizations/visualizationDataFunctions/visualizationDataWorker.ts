@@ -1,8 +1,9 @@
-import { CalendarVisualization, ChartVisualization, TextVisualization, VisualizationType, VisualizationData, Table } from '../types'
+import { CalendarVisualization, ChartVisualization, TextVisualization, TilesVisualization, VisualizationType, VisualizationData, Table } from '../types'
 import { prepareCalendarData } from './prepareCalendarData'
 import { prepareChartData, prepareHighlightedChartData } from './prepareChartData'
 import { prepareHighlightedTextData, prepareTextData } from './prepareTextData'
 import { Selection, selectionRows } from './selectionRows'
+import { prepareTilesData } from './prepareTilesData'
 
 // One job per (ephemeral) worker, ADR-0032: a figure's data, or the rows behind one value of a
 // figure (ADR-0048).
@@ -15,6 +16,8 @@ export type WorkerInput =
     selected?: Uint8Array
   }
   | { kind: 'selection', table: Table, visualization: VisualizationType, selection: Selection }
+  // A row of tiles' statistics (ADR-0058), over the rows left after deletions.
+  | { kind: 'tiles', table: Table, visualization: TilesVisualization }
 
 self.onmessage = (e: MessageEvent<WorkerInput>) => {
   const input = e.data
@@ -25,6 +28,16 @@ self.onmessage = (e: MessageEvent<WorkerInput>) => {
     } catch (error) {
       console.error(error)
       self.postMessage({ status: 'error', positions: undefined })
+    }
+    return
+  }
+
+  if (input.kind === 'tiles') {
+    try {
+      self.postMessage({ status: 'success', visualizationData: prepareTilesData(input.table, input.visualization) })
+    } catch (error) {
+      console.error(error)
+      self.postMessage({ status: 'error', visualizationData: undefined })
     }
     return
   }

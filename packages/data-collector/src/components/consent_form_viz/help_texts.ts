@@ -42,7 +42,10 @@ const calendarHelp = new TextBundle()
   .add('it', 'Questo calendario mostra quando sono stati creati i dati della tabella qui sopra: più scuro è un mese, un giorno o un\'ora, più righe vi rientrano. Mostra anni, mesi, giorni oppure ore, a seconda del periodo coperto dai suoi dati.')
   .add('es', 'Este calendario muestra cuándo se crearon los datos de la tabla de arriba: cuanto más oscuro es un mes, día u hora, más filas contiene. Muestra años, meses, días u horas, según lo que mejor se ajuste al periodo que abarcan sus datos.')
 
-const figureHelp: Record<VisualizationType['type'], TextBundle> = {
+// Tiles carry their own explanation per tile (ADR-0058), so they have no default help.
+type FigureType = Exclude<VisualizationType['type'], 'tiles'>
+
+const figureHelp: Record<FigureType, TextBundle> = {
   line: chartHelp,
   bar: chartHelp,
   area: chartHelp,
@@ -57,6 +60,6 @@ export function defaultTableHelp (deleteOption: boolean, locale: string): string
 }
 
 /** Default help for a visualization type. */
-export function defaultFigureHelp (type: VisualizationType['type'], locale: string): string {
+export function defaultFigureHelp (type: FigureType, locale: string): string {
   return resolveText(figureHelp[type], locale)
 }

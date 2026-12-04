@@ -92,3 +92,4 @@ Load the ADR(s) whose filename matches the area you are touching.
 - [0052 — The cards view shows a table with many columns as one list of cards at every width](./0052-the-cards-view-shows-a-table-with-many-columns-as-one-list-of-cards-at-every-width.md)
 - [0054 — The ChatGPT explorer shows the conversations table as whole conversations](./0054-the-chatgpt-explorer-shows-the-conversations-table-as-whole-conversations.md)
 - [0055 — Show unknown chat widgets as a chip with their code on click](./0055-show-unknown-chat-widgets-as-a-chip-with-their-code-on-click.md)
+- [0058 — Tiles show statistics of the whole table, defined by column type](./0058-tiles-show-statistics-of-the-whole-table-defined-by-column-type.md)

@@ -1,4 +1,4 @@
-// A Lucide icon drawn by its name, loaded lazily by layout_icon together
+// A Lucide icon drawn by its name, loaded lazily (layout_icon, tiles) together
 // with the whole icon set (lucideIcons).
 
 import { createElement } from 'react'

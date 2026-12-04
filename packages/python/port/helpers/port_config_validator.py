@@ -18,7 +18,7 @@ Checks performed
    correct types when present.
 5. UI-content locale coverage: every participant-facing text bundle (a table's
    ``title`` / ``description`` / ``help``, each ``headers`` column label, each
-   visualization ``title`` / ``help``, the upload help's and the consent-page explainer's ``title`` /
+   visualization ``title`` / ``help``, each tile's ``title`` / ``help`` / ``value`` / ``detail``, the upload help's and the consent-page explainer's ``title`` /
    ``text``) is a locale dict of strings that carries the
    default UI locale.  See ``validate_ui_content``.
 6. Registry cross-check: every ``extractor`` value in ``tables`` exists as a
@@ -44,6 +44,7 @@ import pandas as pd
 
 from port.api.d3i_props import CONSENT_LAYOUTS, TABLE_VIEWS, youtube_video_id
 from port.helpers.table_extractor import load_port_config
+from port.helpers.tiles_config import TILE_TEXT_FIELDS, validate_column_types, validate_tiles
 from port.helpers.ui_locale import (
     DEFAULT_UI_LOCALE,
     PROVISIONAL_UI_LOCALES,
@@ -89,6 +90,7 @@ _OPTIONAL_FIELDS: list[tuple[str, type]] = [
     ("variables", list),
     ("documentation", dict),
     ("date_columns", dict),
+    ("column_types", dict),
     ("help", dict),
 ]
 
@@ -207,6 +209,14 @@ def _iter_ui_text_bundles(
                 for field in _VIZ_TEXT_FIELDS:
                     if field in viz:
                         yield f"{prefix}.visualizations[{vi}].{field}", viz[field]
+                tiles = viz.get("tiles")
+                if isinstance(tiles, list):
+                    for ti, tile in enumerate(tiles):
+                        if not isinstance(tile, dict):
+                            continue
+                        for field in TILE_TEXT_FIELDS:
+                            if field in tile:
+                                yield f"{prefix}.visualizations[{vi}].tiles[{ti}].{field}", tile[field]
 
 
 def _aggregate(labels: list[str]) -> str:
@@ -502,6 +512,9 @@ def validate(platform: str) -> tuple[list[str], list[str]]:
                 if isinstance(encodings, list) and len(encodings) == 0:
                     errors.append(f"{where}: encoding list must not be empty")
 
+        # 3a'. column_types (ADR-0058): known columns and known types.
+        errors.extend(validate_column_types(entry, prefix))
+
         # 3b'. view (ADR-0050): a known view name. The front end falls back to the table for an
         # unknown one, so this is where a researcher hears about it.
         # phone_view is the same choice for phones; without it, phones show view.
@@ -542,6 +555,9 @@ def validate(platform: str) -> tuple[list[str], list[str]]:
                 if "display" in viz and viz["display"] not in VISUALIZATION_DISPLAYS:
                     names = ", ".join(repr(name) for name in VISUALIZATION_DISPLAYS)
                     errors.append(f"{where}.display: unknown display {viz['display']!r}; use one of {names}")
+                # Tiles (ADR-0058): each statistic reads a column of a type it accepts.
+                if viz.get("type") == "tiles":
+                    errors.extend(validate_tiles(entry, viz, where))
 
         # 4b. Date-grouped charts (a visualization whose group.column carries a
         # dateFormat) must declare that column in date_columns (ADR-0043). Without

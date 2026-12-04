@@ -185,7 +185,119 @@ def conversations_to_df(reader: ZipArchiveReader, errors: Counter) -> pd.DataFra
             "content references": {"en": "Content references", "nl": "Content referenties"},
             "search_result_groups": {"en": "Search result groups", "nl": "Zoekresultaatgroepen"}
           },
+          "column_types": {
+            "conversation id": "identifier",
+            "conversation title": "text",
+            "role": "category",
+            "message": "text",
+            "content type": "category",
+            "model": "category",
+            "time": "date",
+            "message id": "identifier",
+            "reaction to": "identifier",
+            "hidden": "boolean",
+            "content references": "list",
+            "search_result_groups": "list"
+          },
           "visualizations": [
+            {
+              "title": {
+                "en": "Your ChatGPT use at a glance",
+                "nl": "Uw ChatGPT-gebruik in één oogopslag"
+              },
+              "type": "tiles",
+              "tiles": [
+                {
+                  "title": {"en": "Conversations", "nl": "Gesprekken"},
+                  "help": {
+                    "en": "Every conversation in your data, counted once, however many messages it holds. The months are those of its first and its last message.",
+                    "nl": "Elk gesprek in uw gegevens, één keer geteld, hoeveel berichten het ook bevat. De maanden zijn die van het eerste en het laatste bericht."
+                  },
+                  "icon": "messages-square",
+                  "color": "blue",
+                  "stats": {
+                    "conversations": {"statistic": "distinct", "column": "conversation id"},
+                    "first": {"statistic": "earliest", "column": "time", "dateFormat": "month"},
+                    "last": {"statistic": "latest", "column": "time", "dateFormat": "month"}
+                  },
+                  "detail": {"en": "from {first} to {last}", "nl": "van {first} tot {last}"}
+                },
+                {
+                  "title": {"en": "Messages you sent", "nl": "Berichten die u stuurde"},
+                  "help": {
+                    "en": "Every message you wrote to ChatGPT, including earlier versions of a message you edited.",
+                    "nl": "Elk bericht dat u aan ChatGPT schreef, ook eerdere versies van een bericht dat u heeft aangepast."
+                  },
+                  "icon": "send",
+                  "color": "orange",
+                  "where": {"column": "role", "is": "user"},
+                  "stats": {
+                    "messages": {"statistic": "rows"},
+                    "conversations": {"statistic": "distinct", "column": "conversation id"}
+                  },
+                  "detail": {"en": "in {conversations} conversations", "nl": "in {conversations} gesprekken"}
+                },
+                {
+                  "title": {"en": "Your busiest hour", "nl": "Uw drukste uur"},
+                  "help": {
+                    "en": "The hour of the day in which you sent the most messages, in your own time zone, over all days together.",
+                    "nl": "Het uur van de dag waarin u de meeste berichten stuurde, in uw eigen tijdzone, over alle dagen samen."
+                  },
+                  "icon": "clock",
+                  "color": "green",
+                  "where": {"column": "role", "is": "user"},
+                  "stats": {
+                    "hour": {"statistic": "most_common", "column": "time", "dateFormat": "hour_cycle"},
+                    "share": {"statistic": "most_common", "column": "time", "dateFormat": "hour_cycle", "output": "share"}
+                  },
+                  "detail": {"en": "{share} of your messages", "nl": "{share} van uw berichten"}
+                },
+                {
+                  "title": {"en": "Answers with web sources", "nl": "Antwoorden met webbronnen"},
+                  "help": {
+                    "en": "Of all the answers ChatGPT gave you, the share for which it searched the web and listed sources.",
+                    "nl": "Van alle antwoorden die ChatGPT u gaf, het deel waarvoor het op internet zocht en bronnen vermeldde."
+                  },
+                  "icon": "globe",
+                  "color": "purple",
+                  "where": {"column": "role", "is": "assistant"},
+                  "stats": {
+                    "share": {"statistic": "share_nonempty", "column": "search_result_groups"}
+                  },
+                  "detail": {"en": "of the answers you got", "nl": "van de antwoorden die u kreeg"}
+                },
+                {
+                  "title": {"en": "A conversation usually has", "nl": "Een gesprek heeft meestal"},
+                  "help": {
+                    "en": "The median number of messages in a conversation, yours and ChatGPT's together: half of your conversations have fewer, half have more.",
+                    "nl": "Het mediane aantal berichten in een gesprek, die van u en van ChatGPT samen: de helft van uw gesprekken heeft er minder, de helft meer."
+                  },
+                  "icon": "message-square-text",
+                  "color": "teal",
+                  "stats": {
+                    "median": {"statistic": "per_value", "column": "conversation id", "measure": "median"},
+                    "longest": {"statistic": "per_value", "column": "conversation id", "measure": "max"}
+                  },
+                  "value": {"en": "{median} messages", "nl": "{median} berichten"},
+                  "detail": {"en": "the longest has {longest}", "nl": "het langste heeft er {longest}"}
+                },
+                {
+                  "title": {"en": "The word you use most", "nl": "Het woord dat u het meest gebruikt"},
+                  "help": {
+                    "en": "The word that occurs in the most of your own messages. Very common words, such as “the” and “and”, are left out, as in the word cloud.",
+                    "nl": "Het woord dat in de meeste van uw eigen berichten voorkomt. Heel gewone woorden, zoals “de” en “en”, tellen niet mee, net als in de woordwolk."
+                  },
+                  "icon": "whole-word",
+                  "color": "pink",
+                  "where": {"column": "role", "is": "user"},
+                  "stats": {
+                    "word": {"statistic": "top_word", "column": "message"},
+                    "messages": {"statistic": "top_word", "column": "message", "output": "count"}
+                  },
+                  "detail": {"en": "in {messages} of your messages", "nl": "in {messages} van uw berichten"}
+                }
+              ]
+            },
             {
               "title": {
                 "en": "Messages over time",
@@ -198,7 +310,7 @@ def conversations_to_df(reader: ZipArchiveReader, errors: Counter) -> pd.DataFra
             {
               "title": {
                 "en": "Your messages in a wordcloud",
-                "nl": "Je berichten in een woordwolk"
+                "nl": "Uw berichten in een woordwolk"
               },
               "type": "wordcloud",
               "textColumn": "message",
