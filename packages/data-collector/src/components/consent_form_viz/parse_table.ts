@@ -178,6 +178,7 @@ export function parseTable(tableData: PropsUIPromptConsentFormTableViz, locale: 
     view: pickTableView(id, tableData.view),
     phoneView: tableData.phone_view == null ? undefined : pickTableView(id, tableData.phone_view),
     extractionErrors: extractionErrors(id, tableData.extraction_errors),
+    notice: tableData.notice != null ? resolveText(tableData.notice, locale) : "",
   }
 }
 

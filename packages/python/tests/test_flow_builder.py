@@ -656,10 +656,11 @@ class TestDisplayTimezone:
 
 
 class TestOmittedDataNotice:
-    """What the extractor skipped is named on the consent page (ADR-0053)."""
+    """What a table's extractor skipped is named with that table (ADR-0053)."""
 
     def _consent_page(self, errors):
         flow = StubFlow()
+        flow._tables[0].extraction_errors = dict(errors)
         flow.extract_data = lambda file, validation: ExtractionResult(tables=flow._tables, errors=errors)
         gen = flow.start_flow()
         start_and_skip_logs(gen)

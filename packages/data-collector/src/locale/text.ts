@@ -56,3 +56,19 @@ export function resolveAll (
   }
   return resolved
 }
+
+/**
+ * `resolveAll` for the flat `{ <locale>: string }` shape, the form the ChatGPT explorer declares
+ * its own UI strings in, inline. A container that is not a record yields an empty table.
+ */
+export function resolveAllFlat (
+  bundles: unknown,
+  locale: string
+): Record<string, string> {
+  if (!isRecord(bundles)) return {}
+  const resolved: Record<string, string> = {}
+  for (const [key, value] of Object.entries(bundles)) {
+    resolved[key] = resolveFlatText(value, locale)
+  }
+  return resolved
+}

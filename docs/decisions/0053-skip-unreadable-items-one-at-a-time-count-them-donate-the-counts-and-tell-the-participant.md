@@ -15,7 +15,7 @@ applies_to:
 companions:
     - packages/python/port/helpers/port_helpers.py
     - packages/python/port/api/d3i_props.py
-    - packages/data-collector/src/components/consent_form_viz/consent_form_viz.tsx
+    - packages/data-collector/src/components/consent_form_viz/table_container.tsx
     - packages/data-collector/src/components/consent_form_viz/parse_table.ts
     - packages/python/tests/test_chatgpt_malformed.py
     - doc/source/architecture/08-rendering.md
@@ -25,15 +25,15 @@ companions:
 
 ## Decision
 
-An extractor skips only the smallest unit it cannot read (a file part, a conversation, a message) and counts it under a `ph.SKIPPED_*` key. Each donated table carries its extractor's error counts as `"extraction errors"`, beside `"deleted row count"`, and the consent page tells the participant what was left out before review.
+An extractor skips only the smallest unit it cannot read (a file part, a conversation, a message) and counts it under a `ph.SKIPPED_*` key. Each donated table carries its extractor's error counts as `"extraction errors"`, beside `"deleted row count"`, and the table tells the participant what was left out of it, under its description, before review.
 
 ## Guidance
 
 - Never wrap a whole extraction loop in one `try/except`: one unexpected value must not empty the table. Catch per item, log the exception's type name only, count, carry on (`chatgpt.py` `conversations_to_df`, `conversation_rows`).
 - Missing or `null` text is not an error: it gives an empty cell. Count a skip only when an item cannot be read at all. A structural node (ChatGPT's root, whose `message` is null) is not an item.
-- `run_extraction` gives each table the counter delta around its own extractor (`PropsUIPromptConsentFormTableViz.extraction_errors`); `result.errors` keeps the total for the PII-free host log and the notice.
+- `run_extraction` gives each table the counter delta around its own extractor (`PropsUIPromptConsentFormTableViz.extraction_errors`); `result.errors` keeps the total for the PII-free host log.
 - The donated `"extraction errors"` object is always present (`{}` when none), so parsers can rely on it (`serialized_table.ts`). It holds counts by key only, never exception or participant text (ADR-0022, ADR-0023).
-- The notice (`ph.omitted_data_notice`, set by `FlowBuilder` as the review prompt's `notice`) names only skipped data: files or parts, conversations, messages. Other counts, such as `TimestampParseError`, leave nothing out; they are donated but not shown.
+- The notice (`ph.omitted_data_notice`, which `FlowBuilder` sets as each table's `notice` from that table's counts; `table_container.tsx` shows it under the table's description, as it is about that table's extractor) names only skipped data: files or parts, conversations, messages. Other counts, such as `TimestampParseError`, leave nothing out; they are donated but not shown.
 - A new kind of skipped unit gets its own `SKIPPED_*` key and label in `port_helpers.py`, in every UI locale.
 - Zero tables with extraction errors is still an extraction failure, not "no data" (ADR-0019).
 

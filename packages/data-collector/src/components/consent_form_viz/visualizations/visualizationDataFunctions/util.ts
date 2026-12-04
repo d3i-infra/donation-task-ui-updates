@@ -216,6 +216,21 @@ export function displayTimestamp (interp: Interpretation, timeZone: string, loca
   return fmt.format(new Date(interp.status === 'instant' ? interp.epochMs : interp.wallClockMs))
 }
 
+const dayFormatters = new Map<string, Intl.DateTimeFormat>()
+
+/** Like displayTimestamp, the date only: e.g. a news article's day in the ChatGPT explorer. */
+export function displayDay (interp: Interpretation, timeZone: string, locale: string): string | null {
+  if (interp.status !== 'instant' && interp.status !== 'local') return null
+  const zone = interp.status === 'instant' ? timeZone : 'UTC'
+  const key = `${locale}|${zone}`
+  let fmt = dayFormatters.get(key)
+  if (fmt === undefined) {
+    fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: zone })
+    dayFormatters.set(key, fmt)
+  }
+  return fmt.format(new Date(interp.status === 'instant' ? interp.epochMs : interp.wallClockMs))
+}
+
 // `new Intl.DateTimeFormat` throws a RangeError for a `timeZone` the browser's ICU does not
 // recognise. Callers validate a declared zone once (e.g. per table, in a memo — ADR-0035),
 // not per row, and fall back to a default zone on failure.

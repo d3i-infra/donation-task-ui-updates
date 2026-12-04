@@ -47,7 +47,9 @@ runtime in `packages/python` (Poetry).
   calendar on a declared date column), the timeline suite (`tests/timeline.spec.ts`: a second
   table in the timeline view) and the cards suite (`tests/cards.spec.ts`: a third table in the
   cards view, uploading `tests/cards.zip`), and `VITE_PLATFORM=e2etest_multifile` runs the multi-file
-  upload suite (`tests/multifile.spec.ts`). Neither test platform is releasable —
+  upload suite (`tests/multifile.spec.ts`). `VITE_PLATFORM=chatgpt` runs the ChatGPT explorer suite
+  (`tests/chatgpt.spec.ts` on the fictive `tests/chatgpt.zip`, built by `tests/build_chatgpt_zip.py`);
+  generate its config first with `pnpm generate-config chatgpt`. Neither test platform is releasable —
   `release.sh` rejects both explicitly and excludes their modules/configs from the
   production wheel (ADR-0004).
 - Memory benchmarks: `scripts/benchmarks/` (see its README)

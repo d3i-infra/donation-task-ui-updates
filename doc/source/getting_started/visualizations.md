@@ -203,11 +203,12 @@ A table's rows can be presented in different ways, called views. Whatever the vi
 }
 ```
 
-There are three views:
+There are four views:
 
 - `"table"` (the default, also without `view`): the rows as a table with columns.
 - `"timeline"`: the rows by date. Three blocks pick a place in time: Year, Month and Day, the month shown as a calendar. Under them are the rows of the picked day, newest first, as cards that unfold to every field. Clicking the picked day again lists the whole month grouped by day, and the arrows step to the day before or after that has rows. Every year, month and day shows its number of rows in brackets and is greyed out without any; during a search or a figure's filter these are the numbers of matches, so the blocks show where the matches are. The timeline opens on the newest day. Rows whose date is empty or unreadable are under "No date". On a phone the blocks stack, and the years and the months are each one row you swipe sideways.
 - `"cards"`: the rows as one list of cards at every width, for a table with many columns, which a table would squeeze or scroll sideways. A folded card shows one column and its date: on a wide screen on one line, the date in a column on the right; on a phone the date under it. Clicking a card shows every other field. It uses the same summary columns as the cards on a phone (see below), and its search, deleting and paging are the table's.
+- `"chatgpt_explorer"`: only for ChatGPT's conversations table (`chatgpt.py`), whose columns it reads by name; any other table is shown as the table. It lists the conversations, newest first, beside the open one's messages, as ChatGPT shows them: thoughts, reasoning recaps and replies ChatGPT no longer shows are labelled, and sources, references, maps, products and GPT-6 layouts are shown readably, anything unknown as a chip that opens its data. A search or a figure's filter lists only the conversations with a matching message, each shown whole with the matching messages marked. Deleting a message leaves a placeholder that restores it; deleting a conversation removes its messages, and Undo brings them back. It has its own layout for narrow screens.
 
 The timeline goes by the table's first column declared in `date_columns`, so it needs one:
 

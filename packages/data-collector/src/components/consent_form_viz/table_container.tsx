@@ -1,4 +1,5 @@
 import { useCallback, useId, useMemo, useState, useEffect, ReactElement } from "react"
+import { restoreRows } from "./deleted_rows"
 import TextBundle from "@eyra/feldspar"
 import { resolveAll } from "../../locale/text"
 import { 
@@ -141,6 +142,12 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
     updateTable(id, newTable)
   }, [id, table, updateTable])
 
+  // Brings back single rows from any deletion, not only the last (deleted_rows.ts).
+  const handleRestore = useCallback((rowIds: string[]) => {
+    const newTable = deleteTableRows(table, restoreRows(table.deletedRows, rowIds))
+    updateTable(id, newTable)
+  }, [id, table, updateTable])
+
   // The table's view: how its donated rows are presented (ADR-0050), on a phone its own when
   // the config gives one.
   const phone = useMediaQuery(PHONE_QUERY)
@@ -176,6 +183,14 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
             <div key="Description" className="flex flex-col w-full mb-3 text-base md:text-lg font-body max-w-2xl">
               <p>{table.description}</p>
             </div>
+            {/* What could not be read and is left out of this table (ADR-0053), before review. */}
+            {table.notice !== "" && (
+              <div key="Notice" role="note" className="w-full max-w-2xl mb-3 p-3 md:p-4 border-l-4 border-warning bg-warninglight text-bodymedium font-body text-grey1">
+                {table.notice.split("\n").map((line, index) => (
+                  <p key={"notice" + String(index)}>{line}</p>
+                ))}
+              </div>
+            )}
             {/* The filter bar, right above the table it filters: the search across the table's
                 width, with the figures' filter pills under it. */}
             {unfilteredRows > 0 ? (
@@ -208,6 +223,7 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
                   unfilteredRows={unfilteredRows}
                   handleDelete={handleDelete}
                   handleUndo={handleUndo}
+                  handleRestore={handleRestore}
                   locale={locale}
                 />
               </div>

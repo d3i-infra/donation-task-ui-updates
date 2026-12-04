@@ -39,6 +39,8 @@ export interface Props {
   /** Deletes these rows, or every row shown (after all filters) when none are given. */
   handleDelete?: (rowIds?: string[]) => void
   handleUndo?: () => void
+  /** Brings back these deleted rows, from any deletion; used by the ChatGPT explorer. */
+  handleRestore?: (rowIds: string[]) => void
   pageSize?: number
 }
 

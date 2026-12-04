@@ -163,9 +163,14 @@ def conversations_to_df(reader: ZipArchiveReader, errors: Counter) -> pd.DataFra
             "nl": "Uw gesprekken"
           },
           "description": {
-            "en": "In this table you find your conversations with ChatGPT sorted by time. Below, you find a wordcloud, where the size of the words represents how frequent these words have been used in the conversations.",
-            "nl": "In deze tabel vind je je gesprekken met ChatGPT gesorteerd op tijd. Hieronder vind je een woordwolk, waarbij de grootte van de woorden aangeeft hoe vaak ze zijn gebruikt in de gesprekken."
+            "en": "Below you find your conversations with ChatGPT. Click or tap a conversation to read it. You can search the conversations with the search box, and remove anything you would rather not share.",
+            "nl": "Hieronder vindt u uw gesprekken met ChatGPT. Klik of tik op een gesprek om het te lezen. U kunt de gesprekken doorzoeken met het zoekvak en weghalen wat u liever niet deelt."
           },
+          "help": {
+            "en": "This overview shows the conversations found in your data. Click a conversation to read its messages. Messages can carry extra information the assistant used, such as sources or references; the buttons below a message open that information. Anything you would rather not share can be removed with the remove button next to a message, or the delete button next to a conversation; a removed message can be restored where it was, and a deleted conversation brought back with Undo below the overview. Typing in the search box above lists only the conversations with matching messages, whole, and marks those messages. Not all content can be shown in its original form, such as images, videos, files or widgets: click these items to see what will be donated instead.",
+            "nl": "Dit overzicht toont de gesprekken die in uw gegevens zijn gevonden. Klik op een gesprek om de berichten te lezen. Berichten kunnen extra informatie bevatten die de assistent heeft gebruikt, zoals bronnen of referenties; met de knoppen onder een bericht opent u die informatie. Wat u liever niet deelt, kunt u weghalen met de verwijderknop naast een bericht of naast een gesprek; een verwijderd bericht kunt u op dezelfde plek herstellen, en een verwijderd gesprek terughalen met Herstel onder het overzicht. Als u iets typt in het zoekvak hierboven, ziet u alleen de gesprekken met overeenkomende berichten, in hun geheel, en worden die berichten gemarkeerd. Niet alle inhoud kan in de oorspronkelijke vorm worden getoond, zoals afbeeldingen, video's, bestanden of widgets: klik op deze onderdelen om te zien wat er in plaats daarvan wordt gedoneerd."
+          },
+          "view": "chatgpt_explorer",
           "headers": {
             "conversation id": {"en": "Conversation ID", "nl": "Gesprek-ID"},
             "conversation title": {"en": "Conversation title", "nl": "Gesprektitel"},

@@ -24,7 +24,7 @@ type Props = PropsUIPromptConsentFormViz & ReactFactoryContext
 export const ConsentFormViz = (props: Props): ReactElement => {
   const [tables, setTables] = useState<TableWithContext[]>(() => parseTables(props.tables, props.locale))
   const { locale, resolve } = props
-  const { description, notice } = prepareCopy(props)
+  const { description } = prepareCopy(props)
   // Chosen once, when the page opens (ADR-0047): rotating a phone afterwards
   // keeps the layout the participant started with.
   const [Layout] = useState(() => consentLayouts[pickLayoutName(devLayoutOverride() ?? props.layout, isSmallScreen())])
@@ -86,14 +86,6 @@ export const ConsentFormViz = (props: Props): ReactElement => {
         {description.split("\n").map((line, index) => (
           <BodyLarge key={"description" + String(index)} text={line} />
         ))}
-        {/* What could not be read and is left out (ADR-0053), before the participant reviews. */}
-        {notice !== "" && (
-          <div role="note" className="mt-4 mb-2 p-4 border-l-4 border-warning bg-warninglight text-bodymedium font-body text-grey1">
-            {notice.split("\n").map((line, index) => (
-              <p key={"notice" + String(index)}>{line}</p>
-            ))}
-          </div>
-        )}
         <Explainer {...props.explainer} locale={locale} />
       </div>
       {/* The layout decides what to show; the tables, deletions and the
@@ -118,13 +110,11 @@ export const ConsentFormViz = (props: Props): ReactElement => {
 
 interface Copy {
   description: string
-  notice: string
 }
 
-function prepareCopy({ description, notice, locale }: Props): Copy {
+function prepareCopy({ description, locale }: Props): Copy {
   return {
     description: resolveText(description ?? defaultDescription, locale),
-    notice: notice != null ? resolveText(notice, locale) : "",
   }
 }
 

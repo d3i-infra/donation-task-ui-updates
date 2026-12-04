@@ -49,6 +49,8 @@ Load the ADR(s) whose filename matches the area you are touching.
 - [0040 — Present multi-part uploads as one archive-set](./0040-present-multi-part-uploads-as-one-archive-set.md)
 - [0042 — Donate the export's own value, never our reading of it](./0042-donate-the-export-s-own-value-never-our-reading-of-it.md)
 - [0053 — Skip unreadable items one at a time, count them, donate the counts and tell the participant](./0053-skip-unreadable-items-one-at-a-time-count-them-donate-the-counts-and-tell-the-participant.md)
+- [0056 — Donating the places behind GPT-6 map references](./0056-donating-the-places-behind-gpt-6-map-references.md)
+- [0057 — Donating references to earlier chats (parked)](./0057-donating-references-to-earlier-chats-parked.md)
 
 ### Testing
 
@@ -88,3 +90,5 @@ Load the ADR(s) whose filename matches the area you are touching.
 - [0050 — A visualization either presents the donated data faithfully or gives insight; both are accessible](./0050-a-visualization-either-presents-the-donated-data-faithfully-or-gives-insight-both-are-accessible.md)
 - [0051 — The timeline view navigates a table's rows by year, month and day](./0051-the-timeline-view-navigates-a-table-s-rows-by-year-month-and-day.md)
 - [0052 — The cards view shows a table with many columns as one list of cards at every width](./0052-the-cards-view-shows-a-table-with-many-columns-as-one-list-of-cards-at-every-width.md)
+- [0054 — The ChatGPT explorer shows the conversations table as whole conversations](./0054-the-chatgpt-explorer-shows-the-conversations-table-as-whole-conversations.md)
+- [0055 — Show unknown chat widgets as a chip with their code on click](./0055-show-unknown-chat-widgets-as-a-chip-with-their-code-on-click.md)

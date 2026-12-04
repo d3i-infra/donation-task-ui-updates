@@ -23,14 +23,22 @@ export default defineConfig({
    * spec (charts and the calendar, which need a declared date column) runs
    * only under e2etest, whose config carries them, and so do the timeline
    * and cards specs (tests/timeline.spec.ts, tests/cards.spec.ts: a second
-   * and a third table in the same config). */
-  testMatch: process.env.VITE_PLATFORM === 'e2etest_multifile' ? ['**/multifile.spec.ts', '**/layouts.spec.ts'] : undefined,
+   * and a third table in the same config). VITE_PLATFORM=chatgpt runs only the ChatGPT
+   * explorer's spec (tests/chatgpt.spec.ts, on tests/chatgpt.zip); its config is generated
+   * locally with `pnpm generate-config chatgpt`. */
+  testMatch: process.env.VITE_PLATFORM === 'e2etest_multifile'
+    ? ['**/multifile.spec.ts', '**/layouts.spec.ts']
+    : process.env.VITE_PLATFORM === 'chatgpt'
+    ? ['**/chatgpt.spec.ts']
+    : undefined,
   testIgnore:
     process.env.VITE_PLATFORM === 'e2etest'
-      ? ['**/donation.spec.ts', '**/localization.spec.ts', '**/multifile.spec.ts', '**/help.spec.ts', '**/explainer.spec.ts', '**/layouts.spec.ts', '**/table.spec.ts', '**/filters.spec.ts']
+      ? ['**/donation.spec.ts', '**/localization.spec.ts', '**/multifile.spec.ts', '**/help.spec.ts', '**/explainer.spec.ts', '**/layouts.spec.ts', '**/table.spec.ts', '**/filters.spec.ts', '**/chatgpt.spec.ts']
       : process.env.VITE_PLATFORM === 'e2etest_multifile'
       ? []
-      : ['**/error-flow.spec.ts', '**/multifile.spec.ts', '**/layouts.spec.ts', '**/figures.spec.ts', '**/timeline.spec.ts', '**/cards.spec.ts'],
+      : process.env.VITE_PLATFORM === 'chatgpt'
+      ? []
+      : ['**/error-flow.spec.ts', '**/multifile.spec.ts', '**/layouts.spec.ts', '**/figures.spec.ts', '**/timeline.spec.ts', '**/cards.spec.ts', '**/chatgpt.spec.ts'],
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
