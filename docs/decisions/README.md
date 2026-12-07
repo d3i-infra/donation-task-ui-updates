@@ -14,6 +14,7 @@ Load the ADR(s) whose filename matches the area you are touching.
 - [0002 — Don't modify feldspar for study-specific features](./0002-don-t-modify-feldspar-for-study-specific-features.md)
 - [0003 — Keep framework, custom UI, and extraction in separate packages](./0003-keep-framework-custom-ui-and-extraction-in-separate-packages.md)
 - [0004 — Per-platform release builds via VITE_PLATFORM](./0004-per-platform-release-builds-via-vite-platform.md)
+- [0059 — Accessibility fixes live in data-collector, against WCAG 2.2 AA](./0059-accessibility-fixes-live-in-data-collector-against-wcag-2-2-aa.md)
 
 ### Feldspar
 

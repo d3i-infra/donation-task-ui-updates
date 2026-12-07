@@ -32,4 +32,4 @@ Accessibility lint rules (`eslint-plugin-jsx-a11y-x`, strict) run on both JS pac
 
 ## Why
 
-ADR-0002 keeps `packages/feldspar/` close to upstream `eyra/feldspar`, and every file added there makes upstream syncs more expensive; linting it from outside gives the same coverage with no divergence. The suppressions baseline follows the same ratchet as the axe baseline (ADR-0044): the lint runs green in CI from day one on code with known violations, fails on new ones, and locks in each fix. Whether accessibility *fixes* may go into feldspar is a separate, still-open question; this record covers tooling only.
+ADR-0002 keeps `packages/feldspar/` close to upstream `eyra/feldspar`, and every file added there makes upstream syncs more expensive; linting it from outside gives the same coverage with no divergence. The suppressions baseline follows the same ratchet as the axe baseline (ADR-0044): the lint runs green in CI from day one on code with known violations, fails on new ones, and locks in each fix. Where accessibility *fixes* go is ADR-0059 (in data-collector, not feldspar); this record covers tooling only.
