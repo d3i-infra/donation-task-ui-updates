@@ -1,4 +1,5 @@
-import { test, expect, Page, Locator } from '@playwright/test';
+import type { Page, Locator } from '@playwright/test';
+import { test, expect, type App } from './support/app';
 import * as path from 'path';
 
 /**
@@ -8,27 +9,27 @@ import * as path from 'path';
  * to the button.
  */
 
-async function openConsentPage(page: Page): Promise<void> {
-  await page.goto('http://localhost:3000/');
-  await expect(page.getByRole('heading', { name: 'Select your example file' })).toBeVisible({ timeout: 90000 });
+async function openConsentPage(page: Page, app: App): Promise<void> {
+  await app.goto('/');
+  await expect(app.ui.getByRole('heading', { name: 'Select your example file' })).toBeVisible({ timeout: 90000 });
   const fileChooserPromise = page.waitForEvent('filechooser');
-  await page.getByText('Choose file').click();
+  await app.ui.getByText('Choose file').click();
   await (await fileChooserPromise).setFiles(path.join(__dirname, 'test.zip'));
-  await page.getByText('Continue').click();
-  await expect(page.getByRole('heading', { name: 'Your example data' })).toBeVisible({ timeout: 60000 });
+  await app.ui.getByText('Continue').click();
+  await expect(app.ui.getByRole('heading', { name: 'Your example data' })).toBeVisible({ timeout: 60000 });
 }
 
 function isInert(locator: Locator): Promise<boolean> {
   return locator.evaluate((el) => el.closest('[inert]') !== null);
 }
 
-test('table help opens over the table only, makes it inert, and Escape returns focus', async ({ page }) => {
-  await openConsentPage(page);
-  const button = page.getByRole('button', { name: 'What am I looking at? Files in the zip' });
+test('table help opens over the table only, makes it inert, and Escape returns focus', async ({ page, app }) => {
+  await openConsentPage(page, app);
+  const button = app.ui.getByRole('button', { name: 'What am I looking at? Files in the zip' });
   await expect(button).toHaveAttribute('aria-expanded', 'false');
 
   await button.click();
-  const panel = page.getByRole('dialog', { name: 'Files in the zip' });
+  const panel = app.ui.getByRole('dialog', { name: 'Files in the zip' });
   await expect(panel).toBeVisible();
   await expect(panel).toBeFocused();
   await expect(panel).toContainText('only this data is shared');
@@ -37,8 +38,8 @@ test('table help opens over the table only, makes it inert, and Escape returns f
 
   // The table under the backdrop cannot take focus while the panel is open;
   // the figures below the table are not covered and stay usable.
-  expect(await isInert(page.getByPlaceholder('Search'))).toBe(true);
-  expect(await isInert(page.getByRole('button', { name: 'What am I looking at? File names' }))).toBe(false);
+  expect(await isInert(app.ui.getByPlaceholder('Search'))).toBe(true);
+  expect(await isInert(app.ui.getByRole('button', { name: 'What am I looking at? File names' }))).toBe(false);
   await page.keyboard.press('Tab');
   await expect(panel.getByRole('button', { name: 'Close' })).toBeFocused();
 
@@ -46,15 +47,15 @@ test('table help opens over the table only, makes it inert, and Escape returns f
   await expect(panel).toBeHidden();
   await expect(button).toBeFocused();
   await expect(button).toHaveAttribute('aria-expanded', 'false');
-  expect(await isInert(page.getByPlaceholder('Search'))).toBe(false);
+  expect(await isInert(app.ui.getByPlaceholder('Search'))).toBe(false);
 });
 
-test('figure help shows the default text for its type and closes from the backdrop or Close', async ({ page }) => {
-  await openConsentPage(page);
-  const button = page.getByRole('button', { name: 'What am I looking at? File names' });
+test('figure help shows the default text for its type and closes from the backdrop or Close', async ({ page, app }) => {
+  await openConsentPage(page, app);
+  const button = app.ui.getByRole('button', { name: 'What am I looking at? File names' });
 
   await button.click();
-  const panel = page.getByRole('dialog', { name: 'File names' });
+  const panel = app.ui.getByRole('dialog', { name: 'File names' });
   await expect(panel).toContainText('the bigger the word, the more often it was used');
 
   // A click on the backdrop (outside the panel) closes it.
@@ -68,15 +69,15 @@ test('figure help shows the default text for its type and closes from the backdr
   await expect(button).toBeFocused();
 });
 
-test('figure help keeps the figure size on a phone and scrolls instead', async ({ page }) => {
+test('figure help keeps the figure size on a phone and scrolls instead', async ({ page, app }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await openConsentPage(page);
-  const button = page.getByRole('button', { name: 'What am I looking at? File names' });
-  const figure = page.locator('div[class*="grid-template-areas"]').filter({ has: button });
+  await openConsentPage(page, app);
+  const button = app.ui.getByRole('button', { name: 'What am I looking at? File names' });
+  const figure = app.ui.locator('div[class*="grid-template-areas"]').filter({ has: button });
   const before = await figure.boundingBox();
 
   await button.click();
-  const panel = page.getByRole('dialog', { name: 'File names' });
+  const panel = app.ui.getByRole('dialog', { name: 'File names' });
   await expect(panel).toBeVisible();
   const after = await figure.boundingBox();
   const panelBox = await panel.boundingBox();
@@ -85,21 +86,21 @@ test('figure help keeps the figure size on a phone and scrolls instead', async (
   expect(panelBox!.y + panelBox!.height).toBeLessThanOrEqual(after!.y + after!.height);
 });
 
-test('only one help panel is open at a time, and a click elsewhere closes it', async ({ page }) => {
-  await openConsentPage(page);
-  const tableButton = page.getByRole('button', { name: 'What am I looking at? Files in the zip' });
-  const figureButton = page.getByRole('button', { name: 'What am I looking at? File names' });
+test('only one help panel is open at a time, and a click elsewhere closes it', async ({ page, app }) => {
+  await openConsentPage(page, app);
+  const tableButton = app.ui.getByRole('button', { name: 'What am I looking at? Files in the zip' });
+  const figureButton = app.ui.getByRole('button', { name: 'What am I looking at? File names' });
 
   await tableButton.click();
-  await expect(page.getByRole('dialog', { name: 'Files in the zip' })).toBeVisible();
+  await expect(app.ui.getByRole('dialog', { name: 'Files in the zip' })).toBeVisible();
 
   // The figure sits outside the table's overlay; opening its help closes the table's.
   await figureButton.click();
-  await expect(page.getByRole('dialog', { name: 'File names' })).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(app.ui.getByRole('dialog', { name: 'File names' })).toBeVisible();
+  await expect(app.ui.getByRole('dialog')).toHaveCount(1);
 
   // A click elsewhere closes it, without pulling focus back to the help button.
-  await page.getByRole('heading', { name: 'Your example data' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await app.ui.getByRole('heading', { name: 'Your example data' }).click();
+  await expect(app.ui.getByRole('dialog')).toHaveCount(0);
   await expect(figureButton).not.toBeFocused();
 });

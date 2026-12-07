@@ -63,9 +63,7 @@ runtime in `packages/python` (Poetry).
   `chromium-embedded` (task inside the mono stand-in `tests/harness/host.html`, served
   cross-origin on port 3001 — participants always see the task in mono's iframe). Pick
   one with `--project`. Specs locate elements via the `app` fixture
-  (`tests/support/app.ts`), never `page.getBy*` (ADR-0044). The specs listed in
-  `standaloneOnly` (`playwright.config.ts`) predate the fixture and run as `chromium` only
-  until they are rewritten against `app.ui`.
+  (`tests/support/app.ts`), never `page.getBy*` (ADR-0044).
 - Accessibility: axe scans (`tests/a11y*.spec.ts`, embedded project only) compare each
   step to `tests/a11y-baseline/<step>.json`; regenerate with `A11Y_UPDATE_BASELINE=1`
   after an intended change. Component a11y tests are `*.test.tsx` with jest-axe.

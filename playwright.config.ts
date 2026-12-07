@@ -21,15 +21,6 @@ const platformIgnore: string[] =
     ? []
     : ['**/error-flow.spec.ts', '**/multifile.spec.ts', '**/layouts.spec.ts', '**/figures.spec.ts', '**/timeline.spec.ts', '**/cards.spec.ts', '**/chatgpt.spec.ts', '**/a11y-error-flow.spec.ts'];
 
-/* Specs that do not use the `app` fixture (tests/support/app.ts) open the task
- * at :3000 themselves, so in the embedded project they would only run standalone
- * a second time. They stay out of it until they are written against `app.ui`. */
-const standaloneOnly: string[] = [
-  '**/help.spec.ts', '**/explainer.spec.ts', '**/upload_help.spec.ts', '**/layouts.spec.ts',
-  '**/table.spec.ts', '**/filters.spec.ts', '**/figures.spec.ts', '**/timeline.spec.ts',
-  '**/cards.spec.ts', '**/chatgpt.spec.ts',
-];
-
 export default defineConfig<{ embedded: boolean }>({
   testDir: './tests',
   /* Platform-keyed spec selection: the e2etest platform's fault-injection
@@ -92,7 +83,6 @@ export default defineConfig<{ embedded: boolean }>({
     {
       name: 'chromium-embedded',
       use: { ...devices['Desktop Chrome'], embedded: true },
-      testIgnore: [...platformIgnore, ...standaloneOnly],
     }
   ],
 
