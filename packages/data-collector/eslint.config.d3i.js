@@ -3,8 +3,18 @@
 // import of this module and its spread at the array tail). Flat config: these
 // objects come after upstream's, and the last matching object wins.
 import globals from 'globals'
+import jsxA11y from 'eslint-plugin-jsx-a11y-x'
 
 export default [
+  {
+    // Static accessibility checks on JSX (the maintained fork of
+    // eslint-plugin-jsx-a11y; the original does not support ESLint 10).
+    // Existing violations are recorded in eslint-suppressions.json: new ones
+    // fail the lint, and fixed ones must be pruned (`pnpm lint:prune`), so the
+    // list only shrinks.
+    ...jsxA11y.configs.strict,
+    files: ['src/**/*.tsx'],
+  },
   {
     // Core no-unused-vars misfires on TypeScript type syntax: it flags the
     // required parameter names in function-type annotations. Documented remedy
@@ -58,8 +68,9 @@ export default [
   },
   {
     // Jest globals for the fork's test suite (upstream data-collector has no
-    // tests, so its config never needed these).
-    files: ['src/**/*.test.{ts,tsx}'],
+    // tests, so its config never needed these). src/test_support/ is
+    // test-only code (jest-axe setup, jest module stubs).
+    files: ['src/**/*.test.{ts,tsx}', 'src/test_support/**/*.ts'],
     languageOptions: {
       globals: globals.jest,
     },

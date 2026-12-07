@@ -3,7 +3,8 @@ export default {
   preset: 'ts-jest',
   testEnvironment: 'node',
   roots: ['<rootDir>/src'],
-  testMatch: ['**/*.test.ts'],
+  // *.test.tsx are component tests; they opt into jsdom with a docblock.
+  testMatch: ['**/*.test.ts', '**/*.test.tsx'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx'],
   // The built @eyra/feldspar cannot be resolved from jest (its exports map has
   // no "require" condition). Map the specifier onto a source re-export so tests

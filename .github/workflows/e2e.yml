@@ -1,0 +1,65 @@
+name: e2e
+
+# Playwright suites, including the accessibility scans against
+# tests/a11y-baseline/ (ADR-0044). Separate from `checks` because each run
+# boots Pyodide from the CDN and takes minutes rather than seconds. One job
+# per platform: each platform selects its own spec set (playwright.config.ts),
+# and every spec runs both standalone and embedded in the mono stand-in.
+
+on:
+  pull_request:
+    branches: [development, master]
+
+permissions:
+  contents: read
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [example, e2etest, e2etest_multifile]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # `pnpm start` (Playwright's webServer) builds the port wheel with poetry
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install Poetry
+        run: pip install poetry
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run e2e (${{ matrix.platform }})
+        run: pnpm test:e2e
+        env:
+          VITE_PLATFORM: ${{ matrix.platform }}
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.platform }}
+          path: playwright-report/
+          retention-days: 14

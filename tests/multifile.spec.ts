@@ -1,4 +1,5 @@
-import { test, expect, Page, Locator } from '@playwright/test';
+import { Page, Locator } from '@playwright/test';
+import { test, expect, type App, type AppUI } from './support/app';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -17,9 +18,9 @@ function setupRouteForDataSubmission(page: Page): Promise<string|null> {
   });
 }
 
-async function submitDataAndGetResult(page: Page): Promise<string | null> {
+async function submitDataAndGetResult(page: Page, app: App): Promise<string | null> {
   const result = setupRouteForDataSubmission(page);
-  await page.getByText('Yes, share for research', { exact: true }).click();
+  await app.ui.getByText('Yes, share for research', { exact: true }).click();
   return result;
 }
 
@@ -42,7 +43,7 @@ function watchForDataSubmission(page: Page): { wasCalled: () => boolean } {
  * Locate one specific consent-form table by its exact title text, not just
  * "the first/any <table> on the page" — e2etest_multifile renders TWO tables
  * (membership and content_preview), each with its own filename column, so
- * an unscoped `page.getByRole('cell', { name: '<filename>' })` can resolve
+ * an unscoped `app.ui.getByRole('cell', { name: '<filename>' })` can resolve
  * to a cell in EITHER table. There is no data-testid to key off: grepped
  * `packages/data-collector/src/components/consent_form_viz/*.tsx` for
  * `data-testid` — zero matches; `table_container.tsx` keys each table's
@@ -57,17 +58,17 @@ function watchForDataSubmission(page: Page): { wasCalled: () => boolean } {
  * table's own container, regardless of how many other tables are on the
  * page or how deeply nested the title text itself is.
  */
-function tableWithTitle(page: Page, title: string): Locator {
-  return page.getByText(title, { exact: true }).first()
+function tableWithTitle(ui: AppUI, title: string): Locator {
+  return ui.getByText(title, { exact: true }).first()
     .locator('xpath=ancestor::div[.//table][1]//table');
 }
 
-test('can select two zip parts and submit data sourced from both', async ({ page }) => {
-  await page.goto('http://localhost:3000/');
-  await expect(page.getByRole('heading', { name: 'Select your e2etest_multifile file' })).toBeVisible({ timeout: 90000 });
+test('can select two zip parts and submit data sourced from both', async ({ page, app }) => {
+  await app.goto('/');
+  await expect(app.ui.getByRole('heading', { name: 'Select your e2etest_multifile file' })).toBeVisible({ timeout: 90000 });
 
   const fileChooserPromise = page.waitForEvent('filechooser');
-  await page.getByText('Choose file(s)').click();
+  await app.ui.getByText('Choose file(s)').click();
   const fileChooser = await fileChooserPromise;
   await fileChooser.setFiles([
     path.join(__dirname, 'test-split-1.zip'),
@@ -75,14 +76,14 @@ test('can select two zip parts and submit data sourced from both', async ({ page
   ]);
 
   // Both filenames are listed, each with its own remove control.
-  await expect(page.getByText('test-split-1.zip', { exact: true })).toBeVisible();
-  await expect(page.getByText('test-split-2.zip', { exact: true })).toBeVisible();
-  await expect(page.locator('span.truncate')).toHaveCount(2);
-  await expect(page.locator('button:has(img)')).toHaveCount(2);
+  await expect(app.ui.getByText('test-split-1.zip', { exact: true })).toBeVisible();
+  await expect(app.ui.getByText('test-split-2.zip', { exact: true })).toBeVisible();
+  await expect(app.ui.locator('span.truncate')).toHaveCount(2);
+  await expect(app.ui.locator('button:has(img)')).toHaveCount(2);
 
   // Continue resolves the PayloadFiles prompt and proceeds to extraction.
-  await page.getByText('Continue').click();
-  await expect(page.getByRole('heading', { name: 'Your e2etest_multifile data' })).toBeVisible({ timeout: 90000 });
+  await app.ui.getByText('Continue').click();
+  await expect(app.ui.getByRole('heading', { name: 'Your e2etest_multifile data' })).toBeVisible({ timeout: 90000 });
 
   // The consent tables' rows are sourced from members of BOTH uploaded
   // parts — test-split-1.zip owns test_file_0001.txt/0003.json,
@@ -96,8 +97,8 @@ test('can select two zip parts and submit data sourced from both', async ({ page
   // be ambiguous between the two tables. `.first()` guards strict mode
   // without changing which table is asserted against, since each exact
   // value legitimately appears in exactly one cell across the page.
-  await expect(page.getByRole('cell', { name: 'test_file_0001.txt', exact: true }).first()).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'test_file_0002.csv', exact: true }).first()).toBeVisible();
+  await expect(app.ui.getByRole('cell', { name: 'test_file_0001.txt', exact: true }).first()).toBeVisible();
+  await expect(app.ui.getByRole('cell', { name: 'test_file_0002.csv', exact: true }).first()).toBeVisible();
 
   // This exact value is NOT the filename column — it's the content_preview
   // column of the e2etest_multifile_content_preview table, whose only source
@@ -110,9 +111,9 @@ test('can select two zip parts and submit data sourced from both', async ({ page
   // filenames/part indices (metadata ArchiveSet.part_index_of never reads
   // a byte for) would not prove that. Exact matching also rules out this
   // cell being confused with a plain 'test_file_0002.csv' filename cell.
-  await expect(page.getByRole('cell', { name: 'FILE:test_file_0002.csv', exact: true }).first()).toBeVisible();
+  await expect(app.ui.getByRole('cell', { name: 'FILE:test_file_0002.csv', exact: true }).first()).toBeVisible();
 
-  const submittedData = await submitDataAndGetResult(page);
+  const submittedData = await submitDataAndGetResult(page, app);
 
   // Donation completes and the submitted payload carries rows from both
   // parts, including the content-derived value from part 2. (These check
@@ -124,16 +125,16 @@ test('can select two zip parts and submit data sourced from both', async ({ page
   expect(submittedData).toEqual(expect.stringContaining('FILE:test_file_0002.csv'));
 });
 
-test('adding the same file twice shows the duplicate notice and keeps one entry', async ({ page }) => {
-  await page.goto('http://localhost:3000/');
-  await expect(page.getByRole('heading', { name: 'Select your e2etest_multifile file' })).toBeVisible({ timeout: 90000 });
+test('adding the same file twice shows the duplicate notice and keeps one entry', async ({ page, app }) => {
+  await app.goto('/');
+  await expect(app.ui.getByRole('heading', { name: 'Select your e2etest_multifile file' })).toBeVisible({ timeout: 90000 });
 
   const firstChooserPromise = page.waitForEvent('filechooser');
-  await page.getByText('Choose file(s)').click();
+  await app.ui.getByText('Choose file(s)').click();
   const firstChooser = await firstChooserPromise;
   await firstChooser.setFiles(path.join(__dirname, 'test-split-1.zip'));
 
-  await expect(page.locator('span.truncate')).toHaveCount(1);
+  await expect(app.ui.locator('span.truncate')).toHaveCount(1);
 
   // Re-opening the picker and choosing the same file again is a no-op merge:
   // the duplicate notice appears and the selection still has one entry.
@@ -142,19 +143,19 @@ test('adding the same file twice shows the duplicate notice and keeps one entry'
   // second `change` event for an identical re-pick, and this is the most
   // common way a participant would trigger the duplicate path.)
   const secondChooserPromise = page.waitForEvent('filechooser');
-  await page.getByText('Choose file(s)').click();
+  await app.ui.getByText('Choose file(s)').click();
   const secondChooser = await secondChooserPromise;
   await secondChooser.setFiles(path.join(__dirname, 'test-split-1.zip'));
 
   // duplicatesNoticeText's en copy is "Already added: {names}" — asserting
   // the exact resolved string (the dev server's default locale is en) both
   // pins the real notice text and avoids a loose substring match.
-  await expect(page.getByText('Already added: test-split-1.zip', { exact: true })).toBeVisible();
-  await expect(page.locator('span.truncate')).toHaveCount(1);
-  await expect(page.locator('span.truncate').first()).toHaveText('test-split-1.zip');
+  await expect(app.ui.getByText('Already added: test-split-1.zip', { exact: true })).toBeVisible();
+  await expect(app.ui.locator('span.truncate')).toHaveCount(1);
+  await expect(app.ui.locator('span.truncate').first()).toHaveText('test-split-1.zip');
 });
 
-test('uploading a renamed copy of the same archive does not duplicate the donated data', async ({ page }) => {
+test('uploading a renamed copy of the same archive does not duplicate the donated data', async ({ page, app }) => {
   // The real-world "double download" case: a participant's browser saves
   // the same Takeout part twice under two different names (e.g.
   // 'takeout-...-001.zip' then 'takeout-...-001 (1).zip'). Two DIFFERENT
@@ -182,11 +183,11 @@ test('uploading a renamed copy of the same archive does not duplicate the donate
   fs.copyFileSync(path.join(__dirname, 'test-split-1.zip'), renamedCopyPath);
 
   try {
-    await page.goto('http://localhost:3000/');
-    await expect(page.getByRole('heading', { name: 'Select your e2etest_multifile file' })).toBeVisible({ timeout: 90000 });
+    await app.goto('/');
+    await expect(app.ui.getByRole('heading', { name: 'Select your e2etest_multifile file' })).toBeVisible({ timeout: 90000 });
 
     const fileChooserPromise = page.waitForEvent('filechooser');
-    await page.getByText('Choose file(s)').click();
+    await app.ui.getByText('Choose file(s)').click();
     const fileChooser = await fileChooserPromise;
     await fileChooser.setFiles([
       path.join(__dirname, 'test-split-1.zip'),
@@ -197,14 +198,14 @@ test('uploading a renamed copy of the same archive does not duplicate the donate
     // (a) All three filenames appear in the selection list — different
     // names, so the component correctly keeps all three and shows no
     // duplicate notice; that layer cannot (and should not) catch this.
-    await expect(page.getByText('test-split-1.zip', { exact: true })).toBeVisible();
-    await expect(page.getByText('test-split-1 (1).zip', { exact: true })).toBeVisible();
-    await expect(page.getByText('test-split-2.zip', { exact: true })).toBeVisible();
-    await expect(page.locator('span.truncate')).toHaveCount(3);
-    await expect(page.getByText('Already added:')).not.toBeVisible();
+    await expect(app.ui.getByText('test-split-1.zip', { exact: true })).toBeVisible();
+    await expect(app.ui.getByText('test-split-1 (1).zip', { exact: true })).toBeVisible();
+    await expect(app.ui.getByText('test-split-2.zip', { exact: true })).toBeVisible();
+    await expect(app.ui.locator('span.truncate')).toHaveCount(3);
+    await expect(app.ui.getByText('Already added:')).not.toBeVisible();
 
-    await page.getByText('Continue').click();
-    await expect(page.getByRole('heading', { name: 'Your e2etest_multifile data' })).toBeVisible({ timeout: 90000 });
+    await app.ui.getByText('Continue').click();
+    await expect(app.ui.getByRole('heading', { name: 'Your e2etest_multifile data' })).toBeVisible({ timeout: 90000 });
 
     // (b) ArchiveSet dedupes by content across the 3 uploaded parts: each
     // of the 4 distinct underlying files (test-split-1.zip and its renamed
@@ -220,7 +221,7 @@ test('uploading a renamed copy of the same archive does not duplicate the donate
     // correctly-working app (one per table) — a false failure on the
     // success path that would not actually detect a broken dedupe (which
     // would show up as 2 matches WITHIN the membership table instead).
-    const membershipTable = tableWithTitle(page, 'Files across uploaded parts');
+    const membershipTable = tableWithTitle(app.ui, 'Files across uploaded parts');
     await expect(membershipTable.getByRole('cell', { name: 'test_file_0001.txt', exact: true })).toHaveCount(1);
     await expect(membershipTable.getByRole('cell', { name: 'test_file_0002.csv', exact: true })).toHaveCount(1);
     await expect(membershipTable.getByRole('cell', { name: 'test_file_0003.json', exact: true })).toHaveCount(1);
@@ -230,7 +231,7 @@ test('uploading a renamed copy of the same archive does not duplicate the donate
   }
 });
 
-test('too many files shows the safety error page and exits upload-rejected', async ({ page }) => {
+test('too many files shows the safety error page and exits upload-rejected', async ({ page, app }) => {
   // uploads.check_payload_size() runs before validate_file/extract_data —
   // MAX_UPLOAD_FILES=16 (uploads.py), so 17 selected parts must stop the
   // flow at the safety check. Previously pinned only at the pytest layer
@@ -248,15 +249,15 @@ test('too many files shows the safety error page and exits upload-rejected', asy
   try {
     const submissionWatch = watchForDataSubmission(page);
 
-    await page.goto('http://localhost:3000/');
-    await expect(page.getByRole('heading', { name: 'Select your e2etest_multifile file' })).toBeVisible({ timeout: 90000 });
+    await app.goto('/');
+    await expect(app.ui.getByRole('heading', { name: 'Select your e2etest_multifile file' })).toBeVisible({ timeout: 90000 });
 
     const fileChooserPromise = page.waitForEvent('filechooser');
-    await page.getByText('Choose file(s)').click();
+    await app.ui.getByText('Choose file(s)').click();
     const fileChooser = await fileChooserPromise;
     await fileChooser.setFiles(partPaths);
 
-    await page.getByText('Continue').click();
+    await app.ui.getByText('Continue').click();
 
     // LAYER 1 (stable semantics — should survive any presentation
     // redesign): the flow reaches a terminal error state before
@@ -264,7 +265,7 @@ test('too many files shows the safety error page and exits upload-rejected', asy
     // validate_file + extract_data succeed) never appears, and no
     // donation request is ever made — 17 files never reach the donate
     // step at all.
-    await expect(page.getByRole('heading', { name: 'Your e2etest_multifile data' })).not.toBeVisible({ timeout: 5000 });
+    await expect(app.ui.getByRole('heading', { name: 'Your e2etest_multifile data' })).not.toBeVisible({ timeout: 5000 });
     expect(submissionWatch.wasCalled()).toBe(false);
 
     // Presentation layer: these assertions pin the CURRENT safety-page
@@ -279,18 +280,18 @@ test('too many files shows the safety error page and exits upload-rejected', asy
     // "Continue" button would have invented a distinction that isn't
     // there — render_safety_error_page now renders one acknowledging
     // button instead (see port_helpers.py; ITEM 3).
-    await expect(page.getByRole('heading', { name: 'File cannot be processed' })).toBeVisible({ timeout: 90000 });
-    await expect(page.getByText('at most 16')).toBeVisible();
+    await expect(app.ui.getByRole('heading', { name: 'File cannot be processed' })).toBeVisible({ timeout: 90000 });
+    await expect(app.ui.getByText('at most 16')).toBeVisible();
 
     // Still LAYER 1: the flow terminates here (FlowBuilder raises
     // TaskIncompleteError after rendering this page, regardless of which
     // button is clicked) — it must not loop back to the file prompt, and
     // a rejected upload is never a completion, so the run exits nonzero
     // with the upload-rejected code (ADR-0039).
-    await page.getByText('OK', { exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Select your e2etest_multifile file' })).not.toBeVisible();
-    await expect(page.getByText('Task not completed')).toBeVisible();
-    await page.getByText('OK', { exact: true }).click();
+    await app.ui.getByText('OK', { exact: true }).click();
+    await expect(app.ui.getByRole('heading', { name: 'Select your e2etest_multifile file' })).not.toBeVisible();
+    await expect(app.ui.getByText('Task not completed')).toBeVisible();
+    await app.ui.getByText('OK', { exact: true }).click();
     await expect
       .poll(() => consoleMessages.find((m) => m.includes('[FakeBridge] received exit')), { timeout: 30000 })
       .toContain('received exit: 4=Upload rejected');
@@ -301,7 +302,7 @@ test('too many files shows the safety error page and exits upload-rejected', asy
   }
 });
 
-test('combined size over the limit shows the safety error page', async ({ page }) => {
+test('combined size over the limit shows the safety error page', async ({ page, app }) => {
   // uploads.check_payload_size()'s PayloadFiles branch rejects a set whose
   // members' sizes sum to more than MAX_TOTAL_UPLOAD_BYTES (10 GiB,
   // uploads.py) before validate_file/extract_data ever run. Previously
@@ -332,20 +333,20 @@ test('combined size over the limit shows the safety error page', async ({ page }
 
     const submissionWatch = watchForDataSubmission(page);
 
-    await page.goto('http://localhost:3000/');
-    await expect(page.getByRole('heading', { name: 'Select your e2etest_multifile file' })).toBeVisible({ timeout: 90000 });
+    await app.goto('/');
+    await expect(app.ui.getByRole('heading', { name: 'Select your e2etest_multifile file' })).toBeVisible({ timeout: 90000 });
 
     const fileChooserPromise = page.waitForEvent('filechooser');
-    await page.getByText('Choose file(s)').click();
+    await app.ui.getByText('Choose file(s)').click();
     const fileChooser = await fileChooserPromise;
     await fileChooser.setFiles([sparsePath, path.join(__dirname, 'test-split-1.zip')]);
 
-    await page.getByText('Continue').click();
+    await app.ui.getByText('Continue').click();
 
     // LAYER 1 (stable semantics — should survive any presentation
     // redesign): terminal error before validation, no consent table, no
     // donation request.
-    await expect(page.getByRole('heading', { name: 'Your e2etest_multifile data' })).not.toBeVisible({ timeout: 5000 });
+    await expect(app.ui.getByRole('heading', { name: 'Your e2etest_multifile data' })).not.toBeVisible({ timeout: 5000 });
     expect(submissionWatch.wasCalled()).toBe(false);
 
     // Presentation layer: these assertions pin the CURRENT safety-page
@@ -356,8 +357,8 @@ test('combined size over the limit shows the safety error page', async ({ page }
     // numbers — the aggregate byte count includes test-split-1.zip's few
     // KB alongside the 11 GiB sparse file, so the rendered MiB figure is
     // not a round number.
-    await expect(page.getByRole('heading', { name: 'File cannot be processed' })).toBeVisible({ timeout: 90000 });
-    await expect(page.getByText('limit is')).toBeVisible();
+    await expect(app.ui.getByRole('heading', { name: 'File cannot be processed' })).toBeVisible({ timeout: 90000 });
+    await expect(app.ui.getByText('limit is')).toBeVisible();
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

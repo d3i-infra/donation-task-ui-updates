@@ -1,4 +1,5 @@
-import { test, expect, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
+import { test, expect, type App } from './support/app';
 import * as path from 'path';
 import uiLocales from '../packages/data-collector/src/locale/ui_locales.json';
 
@@ -38,20 +39,20 @@ interface FileStepCopy {
  * `url`, wait for the first heading in the expected language, then upload
  * tests/test.zip and continue.
  */
-async function bootAndUpload(page: Page, url: string, copy: FileStepCopy): Promise<void> {
-  await page.goto(url);
+async function bootAndUpload(page: Page, app: App, url: string, copy: FileStepCopy): Promise<void> {
+  await app.goto(url);
 
   // Wait for Pyodide to initialize and render the page (can take a while on CI)
-  await expect(page.getByRole('heading', { name: copy.heading })).toBeVisible({ timeout: BOOT_TIMEOUT });
+  await expect(app.ui.getByRole('heading', { name: copy.heading })).toBeVisible({ timeout: BOOT_TIMEOUT });
 
   const fileChooserPromise = page.waitForEvent('filechooser');
-  await page.getByText(copy.selectButton).click();
+  await app.ui.getByText(copy.selectButton).click();
   const fileChooser = await fileChooserPromise;
 
   const zipFilePath = path.join(__dirname, 'test.zip');
   await fileChooser.setFiles(zipFilePath);
 
-  await page.getByText(copy.continueButton).click();
+  await app.ui.getByText(copy.continueButton).click();
 }
 
 /** Identical to donation.spec.ts: intercept the submission and hand back its body. */
@@ -65,9 +66,9 @@ function setupRouteForDataSubmission(page: Page): Promise<string | null> {
   });
 }
 
-async function submitDataAndGetResult(page: Page, donateButton: string): Promise<string | null> {
+async function submitDataAndGetResult(page: Page, app: App, donateButton: string): Promise<string | null> {
   const result = setupRouteForDataSubmission(page);
-  await page.getByText(donateButton, { exact: true }).click();
+  await app.ui.getByText(donateButton, { exact: true }).click();
   return result;
 }
 
@@ -78,28 +79,28 @@ async function submitDataAndGetResult(page: Page, donateButton: string): Promise
  * key falls back to the default locale and the table title stays English.
  * Both must be true on the same consent page.
  */
-test('supported locale de: German chrome with English config content', async ({ page }) => {
+test('supported locale de: German chrome with English config content', async ({ page, app }) => {
   // Premise: de is supported (no normalization), en-fallback is the default.
   expect(SUPPORTED_UI_LOCALES).toContain('de');
   expect(DEFAULT_UI_LOCALE).toBe('en');
 
-  await bootAndUpload(page, '/?locale=de', {
+  await bootAndUpload(page, app, '/?locale=de', {
     heading: 'Wählen Sie Ihre example-Datei aus',
     selectButton: 'Datei auswählen',
     continueButton: 'Weiter',
   });
 
   // German chrome, second helper string: the consent page header.
-  await expect(page.getByRole('heading', { name: 'Ihre example-Daten' }))
+  await expect(app.ui.getByRole('heading', { name: 'Ihre example-Daten' }))
     .toBeVisible({ timeout: EXTRACTION_TIMEOUT });
   // German chrome, third: the donate button supplied by port_helpers.
-  await expect(page.getByText('Ja, für Forschung teilen', { exact: true })).toBeVisible();
+  await expect(app.ui.getByText('Ja, für Forschung teilen', { exact: true })).toBeVisible();
 
   // ...alongside the example config's ENGLISH table title: configs/example_config.json
   // carries only en + nl, so the de miss resolves to the default locale.
-  await expect(page.getByText('Files in the zip')).toBeVisible();
+  await expect(app.ui.getByText('Files in the zip')).toBeVisible();
   // The Dutch title is the other config key — it must not leak in.
-  await expect(page.getByText('Bestanden in de zip')).toHaveCount(0);
+  await expect(app.ui.getByText('Bestanden in de zip')).toHaveCount(0);
 });
 
 /**
@@ -107,17 +108,17 @@ test('supported locale de: German chrome with English config content', async ({ 
  * therefore proves mapLocale (normalizeLocale) ran on the dev path — without it
  * the Translator would find no 'es-ES' key and fall back to English.
  */
-test('es-ES normalizes to es: Spanish chrome', async ({ page }) => {
+test('es-ES normalizes to es: Spanish chrome', async ({ page, app }) => {
   expect(SUPPORTED_UI_LOCALES).not.toContain('es-ES');
   expect(SUPPORTED_UI_LOCALES).toContain('es');
 
-  await page.goto('/?locale=es-ES');
+  await app.goto('/?locale=es-ES');
 
-  await expect(page.getByRole('heading', { name: 'Seleccione su archivo de example' }))
+  await expect(app.ui.getByRole('heading', { name: 'Seleccione su archivo de example' }))
     .toBeVisible({ timeout: BOOT_TIMEOUT });
-  await expect(page.getByText('Elegir archivo')).toBeVisible();
+  await expect(app.ui.getByText('Elegir archivo')).toBeVisible();
   // Not the English chrome that a failed normalization would produce.
-  await expect(page.getByRole('heading', { name: 'Select your example file' })).toHaveCount(0);
+  await expect(app.ui.getByRole('heading', { name: 'Select your example file' })).toHaveCount(0);
 });
 
 /**
@@ -130,21 +131,21 @@ test('es-ES normalizes to es: Spanish chrome', async ({ page }) => {
  * packages/data-collector/src/components/questionnaire/questionnaire.tsx:94 but
  * is unreachable from this e2e flow, so it is not asserted here.
  */
-test('nl full flow: Dutch chrome and content, donation completes', async ({ page }) => {
+test('nl full flow: Dutch chrome and content, donation completes', async ({ page, app }) => {
   expect(SUPPORTED_UI_LOCALES).toContain('nl');
 
-  await bootAndUpload(page, '/?locale=nl', {
+  await bootAndUpload(page, app, '/?locale=nl', {
     heading: 'Selecteer uw example bestand',
     selectButton: 'Kies bestand',
     continueButton: 'Verder',
   });
 
-  await expect(page.getByRole('heading', { name: 'Uw example gegevens' }))
+  await expect(app.ui.getByRole('heading', { name: 'Uw example gegevens' }))
     .toBeVisible({ timeout: EXTRACTION_TIMEOUT });
   // Config content: the example config ships nl, so the table title is Dutch.
-  await expect(page.getByText('Bestanden in de zip')).toBeVisible();
+  await expect(app.ui.getByText('Bestanden in de zip')).toBeVisible();
 
-  const submittedData = await submitDataAndGetResult(page, 'Ja, deel voor onderzoek');
+  const submittedData = await submitDataAndGetResult(page, app, 'Ja, deel voor onderzoek');
 
   expect(submittedData).toEqual(expect.stringContaining('hello_world.txt'));
 });
@@ -156,28 +157,28 @@ test('nl full flow: Dutch chrome and content, donation completes', async ({ page
  * unnormalized renders a Romanian/English mix instead of clean English.
  * Assertions mirror donation.spec.ts's 'can submit data' end to end.
  */
-test('unsupported locale ro falls back to English and donates', async ({ page }) => {
+test('unsupported locale ro falls back to English and donates', async ({ page, app }) => {
   expect(SUPPORTED_UI_LOCALES).not.toContain('ro');
   expect(DEFAULT_UI_LOCALE).toBe('en');
 
-  await page.goto('/?locale=ro');
+  await app.goto('/?locale=ro');
 
-  await expect(page.getByRole('heading', { name: 'Select your example file' }))
+  await expect(app.ui.getByRole('heading', { name: 'Select your example file' }))
     .toBeVisible({ timeout: BOOT_TIMEOUT });
   // feldspar's file_input bundle has a 'ro' entry; it must not be reachable.
-  await expect(page.getByText('Alegeți fișier')).toHaveCount(0);
+  await expect(app.ui.getByText('Alegeți fișier')).toHaveCount(0);
 
   const fileChooserPromise = page.waitForEvent('filechooser');
-  await page.getByText('Choose file').click();
+  await app.ui.getByText('Choose file').click();
   const fileChooser = await fileChooserPromise;
   await fileChooser.setFiles(path.join(__dirname, 'test.zip'));
-  await page.getByText('Continue').click();
+  await app.ui.getByText('Continue').click();
 
-  await expect(page.getByRole('heading', { name: 'Your example data' }))
+  await expect(app.ui.getByRole('heading', { name: 'Your example data' }))
     .toBeVisible({ timeout: EXTRACTION_TIMEOUT });
-  await expect(page.getByText('Files in the zip')).toBeVisible();
+  await expect(app.ui.getByText('Files in the zip')).toBeVisible();
 
-  const submittedData = await submitDataAndGetResult(page, 'Yes, share for research');
+  const submittedData = await submitDataAndGetResult(page, app, 'Yes, share for research');
 
   expect(submittedData).toEqual(expect.stringContaining('hello_world.txt'));
 });

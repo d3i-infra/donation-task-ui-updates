@@ -1,0 +1,45 @@
+{
+  "src/components/consent_form_viz/check_box.tsx": {
+    "jsx-a11y-x/alt-text": {
+      "count": 2
+    },
+    "jsx-a11y-x/click-events-have-key-events": {
+      "count": 1
+    },
+    "jsx-a11y-x/no-static-element-interactions": {
+      "count": 1
+    }
+  },
+  "src/components/consent_form_viz/table.tsx": {
+    "jsx-a11y-x/alt-text": {
+      "count": 1
+    },
+    "jsx-a11y-x/click-events-have-key-events": {
+      "count": 2
+    },
+    "jsx-a11y-x/no-static-element-interactions": {
+      "count": 2
+    }
+  },
+  "src/components/consent_form_viz/table_items.tsx": {
+    "jsx-a11y-x/alt-text": {
+      "count": 1
+    },
+    "jsx-a11y-x/click-events-have-key-events": {
+      "count": 1
+    },
+    "jsx-a11y-x/no-noninteractive-element-interactions": {
+      "count": 1
+    }
+  },
+  "src/components/file_input_multiple/file_input_multiple.tsx": {
+    "jsx-a11y-x/alt-text": {
+      "count": 1
+    }
+  },
+  "src/components/questionnaire/multiple_choice_question.tsx": {
+    "jsx-a11y-x/label-has-associated-control": {
+      "count": 1
+    }
+  }
+}
