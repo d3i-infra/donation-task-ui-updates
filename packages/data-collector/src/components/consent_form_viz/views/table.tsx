@@ -287,6 +287,7 @@ export const Table = ({
                   ref={scrollRef}
                   // No side or top padding: the header band reaches the edges of the box.
                   className={`pb-2 max-w-full overflow-x-auto ${empty ? 'hidden' : ''}`}
+                  // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a scrolling region must be focusable (WCAG 2.1.1, axe scrollable-region-focusable)
                   tabIndex={scrolls ? 0 : undefined}
                   role={scrolls ? 'region' : undefined}
                   aria-label={scrolls ? table.title : undefined}

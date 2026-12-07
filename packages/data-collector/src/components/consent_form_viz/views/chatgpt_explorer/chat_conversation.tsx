@@ -385,6 +385,7 @@ export default function ChatConversation ({ conversations, totalConversations, f
             // search's dark yellow while a search or chip filters. Drawn as two clipped layers
             // behind the content, as a clip-path cuts off a border of its own. While filtering,
             // every listed conversation holds a match, so the cards take the search's pale yellow.
+            // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-static-element-interactions -- a mouse shortcut: the title button opens it by keyboard
             <div
               key={conv.key}
               onClick={open}
@@ -684,8 +685,8 @@ export default function ChatConversation ({ conversations, totalConversations, f
       <>
         {showHeader && (
           <div className='shrink-0 flex items-center gap-2 p-2 border-b border-grey3 bg-grey6'>
-            <button onClick={onBack} className='shrink-0 text-grey2 hover:text-black text-xl leading-none px-1 cursor-pointer' title={backMsg}>
-              <img src={BackSvg} className={backIcon} />
+            <button type='button' onClick={onBack} aria-label={backMsg} className='shrink-0 text-grey2 hover:text-black text-xl leading-none px-1 cursor-pointer' title={backMsg}>
+              <img alt='' src={BackSvg} className={backIcon} />
             </button>
             <span className='text-sm font-bold truncate flex-1'>{screenTitle(currentScreen)}</span>
           </div>
@@ -704,7 +705,7 @@ export default function ChatConversation ({ conversations, totalConversations, f
     return (
       <>
         <div className='items-center shrink-0 flex items-center gap-2 p-2 border-b border-grey4'>
-          <img src={InspectSvg} className={inspectIcon} />
+          <img alt='' src={InspectSvg} className={inspectIcon} />
           <span className='text-sm font-bold truncate flex-1'>{screenTitle(currentScreen)}</span>
           <button type='button' onClick={closeExtraPanel} aria-label={closeMsg} title={closeMsg} className='shrink-0 text-grey2 hover:text-black text-2xl leading-none px-1 cursor-pointer'>&times;</button>
         </div>
@@ -1149,7 +1150,7 @@ function renderReference (segment: ReferenceSegment, labels: Labels, query: stri
             title={answerSourcesTitle}
             className='inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-grey4 text-primary font-semibold cursor-pointer hover:bg-primary hover:text-white group'
           >
-            <img src={LinkSvg} className='w-3 h-3 pr-0.5 group-hover:brightness-0 group-hover:invert' />
+            <img alt='' src={LinkSvg} className='w-3 h-3 pr-0.5 group-hover:brightness-0 group-hover:invert' />
             <span className='ml-0.5 text-[0.60rem]'>{label}</span>
           </button>
         </span>
@@ -1158,13 +1159,15 @@ function renderReference (segment: ReferenceSegment, labels: Labels, query: stri
 
     case 'map':
       return (
+        // The whole block opens its data on a click; its title is the button that does so by keyboard.
+        // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-static-element-interactions -- a mouse shortcut for the title button
         <span
           onClick={() => onShowRaw(segment.raw, mapLabel)}
           className={`block my-1 rounded-lg border border-grey4 bg-grey6 p-2 text-xs ${clickableRef} ${matchesQuery(segment.raw, query) ? matchedRef : ''}`}
         >
           <div className='flex items-center gap-1 mb-1'>
-            <img src={MapSvg} className='w-5 h-5' />
-            <span className='font-bold text-sm'>{segment.title != null ? `${mapLabel}: ${segment.title}` : mapLabel}</span>
+            <img alt='' src={MapSvg} className='w-5 h-5' />
+            <button type='button' onClick={(event) => { event.stopPropagation(); onShowRaw(segment.raw, mapLabel) }} className='font-bold text-sm text-left cursor-pointer'>{segment.title != null ? `${mapLabel}: ${segment.title}` : mapLabel}</button>
             <HelpButton explanation={mapHelp} />
           </div>
           {segment.places.map((place, i) => (
@@ -1183,12 +1186,14 @@ function renderReference (segment: ReferenceSegment, labels: Labels, query: stri
 
     case 'chart':
       return (
+        // The whole block opens its data on a click; its title is the button that does so by keyboard.
+        // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-static-element-interactions -- a mouse shortcut for the title button
         <span
           onClick={() => onShowRaw(segment.raw, chartLabel)}
           className={`block my-1 rounded-lg border border-grey4 bg-white p-2 text-xs ${clickableRef} ${matchesQuery(segment.raw, query) ? matchedRef : ''}`}
         >
           <div className='flex items-center gap-1 mb-1'>
-            <span className='font-bold text-sm'>{segment.chart.meta?.title != null ? `${chartLabel}: ${segment.chart.meta.title}` : chartLabel}</span>
+            <button type='button' onClick={(event) => { event.stopPropagation(); onShowRaw(segment.raw, chartLabel) }} className='font-bold text-sm text-left cursor-pointer'>{segment.chart.meta?.title != null ? `${chartLabel}: ${segment.chart.meta.title}` : chartLabel}</button>
             <HelpButton explanation={chartHelp} />
           </div>
           {segment.chart.meta?.description != null && <span className='block text-grey2 mb-2'>{segment.chart.meta.description}</span>}
@@ -1204,14 +1209,15 @@ function renderReference (segment: ReferenceSegment, labels: Labels, query: stri
 
     case 'images':
       return (
+        // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-static-element-interactions -- a mouse shortcut for the label button
         <div
           onClick={() => onShowRaw(segment.raw, imagesLabel)}
           className={`inline-flex items-center gap-1 m-1 inline-block rounded-full bg-grey6 px-3 py-2.5 ${clickableRef} ${matchesQuery(segment.raw, query) ? matchedRef : ''}`}
         >
-          <img src={ImagesSvg} className='w-5 h-5 pr-1' />
-          <span className='text-sm text-black'>
+          <img alt='' src={ImagesSvg} className='w-5 h-5 pr-1' />
+          <button type='button' onClick={(event) => { event.stopPropagation(); onShowRaw(segment.raw, imagesLabel) }} className='text-sm text-black cursor-pointer'>
             {segment.count} {imagesLabel}
-          </span>
+          </button>
           <HelpButton explanation={imagesHelp} />
         </div>
       )
@@ -1225,27 +1231,29 @@ function renderReference (segment: ReferenceSegment, labels: Labels, query: stri
 
     case 'widget':
       return (
+        // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-static-element-interactions -- a mouse shortcut for the label button
         <div
           onClick={() => onShowRaw(segment.raw, `${widgetLabel}: ${segment.name}`)}
           className={`inline-flex items-center gap-1 m-1 inline-block rounded-full bg-grey6 px-3 py-2.5 ${clickableRef} ${matchesQuery(segment.raw, query) ? matchedRef : ''}`}
         >
-          <img src={WidgetSvg} className='w-5 h-5 pr-1' />
-          <span className='text-sm text-black'>
+          <img alt='' src={WidgetSvg} className='w-5 h-5 pr-1' />
+          <button type='button' onClick={(event) => { event.stopPropagation(); onShowRaw(segment.raw, `${widgetLabel}: ${segment.name}`) }} className='text-sm text-black cursor-pointer'>
             {widgetLabel}: {segment.name}
-          </span>
+          </button>
           <HelpButton explanation={widgetHelp} />
         </div>
       )
 
     case 'unknown':
       return (
-        <span
+        <button
+          type='button'
           onClick={() => onShowRaw(segment.raw, `${unknownLabel}: ${segment.keyword}`)}
           title={segment.keyword}
-          className={`inline-flex items-center gap-1 m-1 inline-block rounded-full bg-grey6 px-3 py-2.5 ${clickableRef} ${matchesQuery(segment.raw, query) ? matchedRef : ''}`}
+          className={`inline-flex items-center gap-1 m-1 rounded-full bg-grey6 px-3 py-2.5 ${clickableRef} ${matchesQuery(segment.raw, query) ? matchedRef : ''}`}
         >
           [{segment.keyword}]
-        </span>
+        </button>
       )
 
     default:
@@ -1267,7 +1275,7 @@ function renderCitationEntry (entry: CitationWebpage, key: string | number) {
             rel='noopener noreferrer'
             className='flex items-center gap-1 text-primary hover:underline font-semibold'
           >
-            <img src={LinkSvg} className='w-3 h-3 shrink-0' />
+            <img alt='' src={LinkSvg} className='w-3 h-3 shrink-0' />
             {/* min-w-0 overrides the flex item's default min-width:auto,
                 which otherwise stops it from shrinking below its content's
                 intrinsic (unwrapped) width - without it, break-words has
@@ -1421,8 +1429,11 @@ function useAnchoredPopover (content: ReactNode, { openOnClick = false, widthCla
   const tooltipPortal = createPortal(
     <>
       {!followsPointer && open && (
+        // A click or tap outside closes the popover; by keyboard its trigger button does.
+        // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-static-element-interactions -- a pointer-only backdrop
         <span className='fixed inset-0 z-40' onClick={closeTooltip} />
       )}
+      {/* eslint-disable-next-line jsx-a11y-x/no-static-element-interactions -- hovering keeps the popover open for the pointer; by keyboard its trigger toggles it */}
       <span
         ref={tooltipRef}
         style={{ top: tooltipPos.top, left: tooltipPos.left }}
@@ -1487,6 +1498,7 @@ function HelpButton ({ explanation }: { explanation: string }): JSX.Element {
   )
 
   return (
+    // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-static-element-interactions -- only stops the click from reaching the chip around it
     <span ref={wrapperRef} onClick={e => e.stopPropagation()} className='inline-flex shrink-0 ml-1'>
       <button
         type='button'
@@ -1583,7 +1595,7 @@ function CitationPill ({ source, query }: { source: CitationSource, query: strin
         }}
         className={`inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-grey4 text-primary font-semibold hover:bg-primary hover:text-white no-underline group ${matchesQuery(source, query) ? matchedRef : ''}`}
       >
-        <img src={LinkSvg} className='w-3 h-3 pr-0.5 group-hover:brightness-0 group-hover:invert' />
+        <img alt='' src={LinkSvg} className='w-3 h-3 pr-0.5 group-hover:brightness-0 group-hover:invert' />
         {source.attribution != null && (
           <span className='ml-0.5 text-[0.60rem]'>
             {source.attribution}{extraCount > 0 ? ` +${extraCount}` : ''}
@@ -1618,16 +1630,17 @@ function EntityChip ({ segment, query, onShowRaw, parentLabel }: { segment: Enti
 
   return (
     <span ref={wrapperRef} className='inline-block'>
-      <span
+      <button
+        type='button'
         title={segment.disambiguation}
         onClick={() => onShowRaw(segment.raw, parentLabel)}
         onMouseEnter={hasLink && canHover ? openTooltip : undefined}
         onMouseLeave={hasLink && canHover ? closeTooltip : undefined}
         className={`font-semibold bg-grey5 rounded inline-flex items-center px-1 ${clickableRef} ${matched ? matchedRef : ''}`}
       >
-        <img src={segment.product === true ? ProductSvg : EntitySvg} className='w-3 h-3 mr-0.5 group-hover:brightness-0 group-hover:invert' />
+        <img alt='' src={segment.product === true ? ProductSvg : EntitySvg} className='w-3 h-3 mr-0.5 group-hover:brightness-0 group-hover:invert' />
         {segment.name}
-      </span>
+      </button>
       {hasLink && tooltipPortal}
     </span>
   )
@@ -1638,8 +1651,10 @@ function EntityChip ({ segment, query, onShowRaw, parentLabel }: { segment: Enti
 // natively; the arrow buttons are for mouse users, so they're left out on
 // touch-only devices (where they'd just cover card text) and only appear
 // while there is more to see in their direction. Children are the cards,
-// each with role='listitem' and the carouselCard class.
-const carouselCard = 'snap-start shrink-0 w-44 flex flex-col gap-1 rounded-lg border border-grey4 bg-grey6 p-2 text-xs'
+// each a carouselItem (role='listitem') holding one element with the carouselCard class: a
+// link, a button or plain text.
+const carouselItem = 'snap-start shrink-0 w-44 flex'
+const carouselCard = 'flex-1 min-w-0 flex flex-col gap-1 rounded-lg border border-grey4 bg-grey6 p-2 text-xs text-left'
 
 function CardCarousel ({ label, previousLabel, nextLabel, children }: { label?: string, previousLabel: string, nextLabel: string, children: ReactNode }): JSX.Element {
   const rowRef = useRef<HTMLDivElement>(null)
@@ -1683,12 +1698,12 @@ function CardCarousel ({ label, previousLabel, nextLabel, children }: { label?: 
       </span>
       {canHover && canScroll.back && (
         <button type='button' aria-label={previousLabel} title={previousLabel} onClick={() => scrollRow(-1)} className={`${arrowButton} left-1`}>
-          <img src={BackSvg} className='w-3.5 h-3.5' />
+          <img alt='' src={BackSvg} className='w-3.5 h-3.5' />
         </button>
       )}
       {canHover && canScroll.forward && (
         <button type='button' aria-label={nextLabel} title={nextLabel} onClick={() => scrollRow(1)} className={`${arrowButton} right-1`}>
-          <img src={BackSvg} className='w-3.5 h-3.5 rotate-180' />
+          <img alt='' src={BackSvg} className='w-3.5 h-3.5 rotate-180' />
         </button>
       )}
     </span>
@@ -1713,7 +1728,7 @@ function NewsCarousel ({ segment, locale, query }: { segment: NavListSegment, lo
           <>
             {article.attribution != null && (
               <span className='flex items-center gap-1 text-grey2 font-semibold min-w-0'>
-                <img src={LinkSvg} className='w-3 h-3 shrink-0' />
+                <img alt='' src={LinkSvg} className='w-3 h-3 shrink-0' />
                 <span className='truncate'>{highlight(article.attribution, query)}</span>
               </span>
             )}
@@ -1725,12 +1740,14 @@ function NewsCarousel ({ segment, locale, query }: { segment: NavListSegment, lo
         )
         return article.url != null
           ? (
-            <a key={i} role='listitem' href={article.url} target='_blank' rel='noopener noreferrer' className={`${cardClass} hover:border-primary`}>
-              {content}
-            </a>
+            <span key={i} role='listitem' className={carouselItem}>
+              <a href={article.url} target='_blank' rel='noopener noreferrer' className={`${cardClass} hover:border-primary`}>
+                {content}
+              </a>
+            </span>
             )
           : (
-            <span key={i} role='listitem' className={cardClass}>{content}</span>
+            <span key={i} role='listitem' className={carouselItem}><span className={cardClass}>{content}</span></span>
             )
       })}
     </CardCarousel>
@@ -1756,15 +1773,15 @@ function ProductCarousel ({ segment, locale, query, productLabel, onShowRaw }: {
       {segment.products.map((product, i) => {
         const shown = [product.merchants, product.title, product.description, product.price]
         return (
-          <span
-            key={i}
-            role='listitem'
+          <span key={i} role='listitem' className={carouselItem}>
+          <button
+            type='button'
             onClick={() => onShowRaw(product, `${productLabel}: ${product.title ?? ''}`)}
             className={`${carouselCard} ${clickableRef} ${matchesQuery(shown, query) ? matchedRef : ''}`}
           >
             {product.merchants != null && product.merchants !== '' && (
               <span className='flex items-center gap-1 text-grey2 font-semibold min-w-0'>
-                <img src={ProductSvg} className='w-3 h-3 shrink-0' />
+                <img alt='' src={ProductSvg} className='w-3 h-3 shrink-0' />
                 <span className='truncate'>{highlight(product.merchants, query)}</span>
               </span>
             )}
@@ -1783,6 +1800,7 @@ function ProductCarousel ({ segment, locale, query, productLabel, onShowRaw }: {
                 </span>
               )}
             </span>
+          </button>
           </span>
         )
       })}

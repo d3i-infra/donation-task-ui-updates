@@ -92,6 +92,7 @@ function TileCard ({ tile, values, color, locale, texts }: {
     // its colour. The statistic and the explanation share one grid cell, so the tile keeps its
     // size and grows only when the explanation needs more room. The "i" is the same toggle for
     // the keyboard and screen readers: its click reaches the tile like any other.
+    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- a pointer shortcut for the "i" button, which is the keyboard path
     <section
       aria-labelledby={titleId}
       onKeyDown={onKeyDown}
