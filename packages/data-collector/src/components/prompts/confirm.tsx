@@ -2,6 +2,7 @@ import { JSX, useEffect, useRef } from 'react'
 import { BodyLarge, ReactFactoryContext } from '@eyra/feldspar'
 import { resolveText } from '../../locale/text'
 import { ActionButton } from '../ui/buttons'
+import { useDocumentLang } from '../../locale/document_lang'
 
 // Feldspar's PropsUIPromptConfirm, as Python sends it: the retry question, the error pages and
 // the end of the task.
@@ -21,6 +22,7 @@ type Props = PropsUIPromptConfirm & ReactFactoryContext
  */
 export const Confirm = (props: Props): JSX.Element => {
   const { resolve, locale } = props
+  useDocumentLang(locale)
   const text = resolveText(props.text, locale)
   const ok = resolveText(props.ok, locale)
   const cancel = props.cancel !== undefined && props.cancel !== null ? resolveText(props.cancel, locale) : undefined

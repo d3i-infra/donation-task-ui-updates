@@ -7,12 +7,14 @@ import {
 import TextBundle from "@eyra/feldspar"
 import { resolveText } from "../../locale/text"
 import { PropsUIPageError } from "./types"
+import { useDocumentLang } from "../../locale/document_lang"
 
 type Props = PropsUIPageError & ReactFactoryContext
 
 export const ErrorPage = (props: Props): ReactElement => {
 
   const { message } = props
+  useDocumentLang(props.locale)
   const { title, text } = prepareCopy(props)
 
   return (

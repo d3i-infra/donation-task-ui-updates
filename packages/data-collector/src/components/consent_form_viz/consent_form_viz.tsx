@@ -19,12 +19,14 @@ import { LocaleContext } from "./locale_context"
 import { consentLayouts, devLayoutOverride, isSmallScreen } from "./layouts"
 import { pickLayoutName } from "./layouts/layout_names"
 import { serializedTable } from "./serialized_table"
+import { useDocumentLang } from "../../locale/document_lang"
 
 type Props = PropsUIPromptConsentFormViz & ReactFactoryContext
 
 export const ConsentFormViz = (props: Props): ReactElement => {
   const [tables, setTables] = useState<TableWithContext[]>(() => parseTables(props.tables, props.locale))
   const { locale, resolve } = props
+  useDocumentLang(locale)
   const { description } = prepareCopy(props)
   // Chosen once, when the page opens (ADR-0047): rotating a phone afterwards
   // keeps the layout the participant started with.

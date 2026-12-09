@@ -1,6 +1,7 @@
 import { KeyboardEvent, lazy, ReactElement, Suspense, useId, useMemo, useState } from 'react'
 import { Table, Tile, TILE_COLORS, TileValue, TilesVisualization } from '../types'
 import { PALETTE } from './palette'
+import { HeadingLevel } from '../../help_title'
 import { useTilesData } from '../visualizationDataFunctions/useVisualizationData'
 import { formatTileValue } from '../visualizationDataFunctions/util'
 import { resolveFlatText } from '../../../../locale/text'
@@ -14,6 +15,8 @@ interface Props {
   table: Table
   visualization: TilesVisualization
   locale: string
+  // The row's title level, one below its data's title; each tile's title one lower still.
+  headingLevel?: HeadingLevel
 }
 
 /**
@@ -22,7 +25,9 @@ interface Props {
  * tiles need no separate text alternative. One to three tiles share a line; more wrap into two
  * or three columns. On a phone two share a line, without their icons.
  */
-export function TilesFigure ({ table, visualization, locale }: Props): ReactElement {
+export function TilesFigure ({ table, visualization, locale, headingLevel = 3 }: Props): ReactElement {
+  const RowHeading = `h${headingLevel}` as const
+  const tileLevel = Math.min(headingLevel + 1, 6) as HeadingLevel
   const [data, status] = useTilesData(table, visualization)
   const titleId = useId()
   const texts = useMemo(() => prepareTexts(locale), [locale])
@@ -33,10 +38,11 @@ export function TilesFigure ({ table, visualization, locale }: Props): ReactElem
   return (
     // On a phone the row runs nearly to the screen edges, like the ChatGPT explorer.
     <section aria-labelledby={titleId} className='max-sm:px-1.5 max-sm:py-3'>
-      <h3 id={titleId} className='font-bold mb-2 text-grey1 max-sm:px-1.5'>{resolveFlatText(visualization.title, locale)}</h3>
+      <RowHeading id={titleId} className='font-bold mb-2 text-grey1 max-sm:px-1.5'>{resolveFlatText(visualization.title, locale)}</RowHeading>
       <div className={`grid gap-1.5 sm:gap-3 ${columns}`}>
         {visualization.tiles.map((tile, i) => (
           <TileCard
+            level={tileLevel}
             key={i}
             tile={tile}
             values={status === 'error' ? {} : data?.tiles[i]}
@@ -50,15 +56,17 @@ export function TilesFigure ({ table, visualization, locale }: Props): ReactElem
   )
 }
 
-function TileCard ({ tile, values, color, locale, texts }: {
+function TileCard ({ tile, values, color, locale, texts, level }: {
   tile: Tile
   // undefined while the statistics are computed.
   values: Record<string, TileValue> | undefined
   color: { background: string, accent: string }
   locale: string
   texts: ReturnType<typeof prepareTexts>
+  level: HeadingLevel
 }): ReactElement {
   const [open, setOpen] = useState(false)
+  const TileHeading = `h${level}` as const
   const titleId = useId()
   const helpId = useId()
   const title = resolveFlatText(tile.title, locale)
@@ -97,7 +105,7 @@ function TileCard ({ tile, values, color, locale, texts }: {
           </div>
         )}
         <div className={`min-w-0 flex flex-col ${help !== undefined ? 'sm:pr-10' : ''}`}>
-          <h4 id={titleId} className={`text-[0.9375rem] sm:text-[1.0625rem] font-semibold leading-snug text-[#333] break-words ${help !== undefined ? 'max-sm:pr-6' : ''}`}>{title}</h4>
+          <TileHeading id={titleId} className={`text-[0.9375rem] sm:text-[1.0625rem] font-semibold leading-snug text-[#333] break-words ${help !== undefined ? 'max-sm:pr-6' : ''}`}>{title}</TileHeading>
           <p className='text-2xl sm:text-3xl font-bold leading-tight text-grey1 break-words'>{value}</p>
           {detail !== undefined && <p className='text-xs sm:text-sm text-grey1'>{detail}</p>}
         </div>

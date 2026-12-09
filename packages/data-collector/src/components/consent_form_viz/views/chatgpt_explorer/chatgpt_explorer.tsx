@@ -32,7 +32,7 @@ export function ChatgptExplorer (props: Props): ReactElement {
 
 function Explorer ({
   table, fullTable, locale, search, filterActive = search !== '', handleDelete, handleUndo, handleRestore,
-  timeColumn, conversationIdColumn
+  timeColumn, conversationIdColumn, headingLevel = 3
 }: Props & { timeColumn: number, conversationIdColumn: number }): ReactElement {
   const text = useMemo(() => resolveAll(translations, locale), [locale])
   const zone = resolveDisplayTimezone(fullTable.displayTimezone)
@@ -76,6 +76,7 @@ function Explorer ({
           search={search}
           handleDelete={(rowIds) => handleDelete?.(rowIds)}
           handleRestore={(rowIds) => handleRestore?.(rowIds)}
+          headingLevel={headingLevel}
         />
       </div>
       <div className='px-1 flex flex-wrap items-center gap-x-4 gap-y-1 py-1'>

@@ -56,8 +56,9 @@ export const PagedLayout = (props: ConsentLayoutProps): ReactElement => {
       {step < reviewStep
         ? (
           // Keyed on the table, so the previous table and its figures are
-          // unmounted when the step changes.
-          <TableContainer key={tables[step].id} id={tables[step].id} table={tables[step]} updateTable={updateTable} locale={locale} />
+          // unmounted when the step changes. Its title is a level below the
+          // step heading, which already names it.
+          <TableContainer key={tables[step].id} id={tables[step].id} table={tables[step]} updateTable={updateTable} locale={locale} headingLevel={3} />
           )
         : <PagedReview tables={tables} onGoTo={goTo} texts={texts} locale={locale} />}
       {/* The same buttons below, so going on after a long table needs no scrolling back up. */}

@@ -26,6 +26,7 @@ import { getTranslations } from './table_texts'
 import { summaryColumns } from './card_summary'
 import { PHONE_QUERY, useMediaQuery } from '../use_media_query'
 import { NewTabNote } from '../new_tab_note'
+import type { HeadingLevel } from '../help_title'
 
 export interface Props {
   /** The rows to show: the table after the search and the figures' filter chips. */
@@ -43,6 +44,8 @@ export interface Props {
   /** Brings back these deleted rows, from any deletion; used by the ChatGPT explorer. */
   handleRestore?: (rowIds: string[]) => void
   pageSize?: number
+  /** The level for a heading inside the view: one below the data's title. */
+  headingLevel?: HeadingLevel
 }
 
 const CELL_PADDING_PX = 24 // px-3 on both sides of a cell
@@ -291,7 +294,8 @@ export const Table = ({
                   // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a scrolling region must be focusable (WCAG 2.1.1, axe scrollable-region-focusable)
                   tabIndex={scrolls ? 0 : undefined}
                   role={scrolls ? 'region' : undefined}
-                  aria-label={scrolls ? table.title : undefined}
+                  // Named apart from the data card's region, which carries the title alone.
+                  aria-label={scrolls ? `${table.title}, ${text.scrollsSideways}` : undefined}
                 >
                   <table
                     ref={tableRef}

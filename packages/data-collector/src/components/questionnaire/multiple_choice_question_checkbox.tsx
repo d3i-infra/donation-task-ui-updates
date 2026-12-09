@@ -1,9 +1,9 @@
 import React from 'react'
 import {
   ReactFactoryContext,
-  Title3,
 } from "@eyra/feldspar"
 import { resolveText } from '../../locale/text'
+import { QuestionHeading } from './question_heading'
 
 import { PropsUIQuestionMultipleChoiceCheckbox } from './types'
 
@@ -44,9 +44,13 @@ export const MultipleChoiceQuestionCheckbox = (props: Props): React.JSX.Element 
     }
   };
 
+  const headingId = React.useId()
+
   return (
     <div className="p-4">
-      <Title3 text={copy.question} />
+      <QuestionHeading id={headingId} text={copy.question} />
+      {/* One group named after the question. */}
+      <div role="group" aria-labelledby={headingId}>
       <ul className="mt-4 space-y-1">
         {copy.choices.map((choice, index) => (
           <li key={index}>
@@ -64,6 +68,7 @@ export const MultipleChoiceQuestionCheckbox = (props: Props): React.JSX.Element 
           </li>
         ))}
       </ul>
+      </div>
     </div>
   );
 

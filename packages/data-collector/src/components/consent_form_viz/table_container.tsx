@@ -17,7 +17,7 @@ import { resolveDisplayTimezone } from "./visualizations/visualizationDataFuncti
 import { zTable, Table as ValidatedTable } from "./visualizations/types"
 import { useHelp } from "./help_overlay"
 import { OVERLAY_STACK, OVERLAY_CONTENT } from "./overlay_panel"
-import { HelpTitle } from "./help_title"
+import { HeadingLevel, HelpTitle } from "./help_title"
 import { defaultTableHelp } from "./help_texts"
 
 interface TableContainerProps {
@@ -25,9 +25,12 @@ interface TableContainerProps {
   table: TableWithContext
   updateTable: (tableId: string, table: TableWithContext) => void
   locale: string
+  // The level of the data's title: 2 under the page title; 3 in the paged layout, under its
+  // step heading. Its figures' titles are one level lower.
+  headingLevel?: HeadingLevel
 }
 
-export const TableContainer = ({ id, table, updateTable, locale }: TableContainerProps): ReactElement => {
+export const TableContainer = ({ id, table, updateTable, locale, headingLevel = 2 }: TableContainerProps): ReactElement => {
   const tableVisualizations = table.visualizations != null ? table.visualizations : []
   // The typed search (ADR-0048): the text as typed, and its debounced match over originalBody.
   const [search, setSearch] = useState<string>("")
@@ -35,6 +38,7 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
   // The picks made in this table's figures.
   const [chips, setChips] = useState<FilterChip[]>([])
   const searchInputId = useId()
+  const titleId = useId()
   const text = useMemo(() => getTranslations(locale), [locale])
 
   // Search sees a date cell as the participant does, so it builds the same display as the table.
@@ -196,7 +200,8 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
     // index.css), without side borders or rounding, so the table and figures get the width.
     // Marked important from when feldspar's styles.css loaded after ours; it now loads first
     // (ADR-0059), so the marks are no longer needed.
-    <div key={table.id} className="w-full overflow-hidden border-[0.2rem] border-grey4 rounded-lg max-sm:-mx-3 max-sm:w-[calc(100%+1.5rem)]! max-sm:rounded-none! max-sm:border-x-0!">
+    // A region named after the data's title, so screen-reader users can jump to it.
+    <section key={table.id} aria-labelledby={titleId} className="w-full overflow-hidden border-[0.2rem] border-grey4 rounded-lg max-sm:-mx-3 max-sm:w-[calc(100%+1.5rem)]! max-sm:rounded-none! max-sm:border-x-0!">
       {/* The help covers the table part only (title, search, table); the figures
           below have their own help. */}
       <div className={OVERLAY_STACK}>
@@ -206,6 +211,8 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
             <div key="Title" className="w-full mb-2">
               <HelpTitle
                 title={table.title}
+                level={headingLevel}
+                id={titleId}
                 button={help.button}
                 className="min-w-0 text-title6 font-title6 sm:text-title5 sm:font-title5 lg:text-title4 lg:font-title4 text-grey1"
               />
@@ -258,6 +265,7 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
                   handleUndo={handleUndo}
                   handleRestore={handleRestore}
                   locale={locale}
+                  headingLevel={(headingLevel + 1) as HeadingLevel}
                 />
               </div>
             </div>
@@ -285,11 +293,12 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
                 selectedValues={chipValues(chips, i)}
                 onAdd={(title, value, label, rowsInBody, narrows) => addChip(i, title, value, label, rowsInBody, narrows)}
                 onRemove={(value) => removeChip(i, value)}
+                headingLevel={(headingLevel + 1) as HeadingLevel}
               />
             )
           })}
       </div>
-    </div>
+    </section>
   )
 }
 

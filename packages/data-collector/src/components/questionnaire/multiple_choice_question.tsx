@@ -1,9 +1,9 @@
 import React from 'react'
 import {
   ReactFactoryContext,
-  Title3,
 } from "@eyra/feldspar"
 import { resolveText } from '../../locale/text'
+import { QuestionHeading } from './question_heading'
 import { PropsUIQuestionMultipleChoice } from './types'
 
 interface parentSetter {
@@ -35,12 +35,14 @@ export const MultipleChoiceQuestion = (props: Props): React.JSX.Element => {
       setParentState()
   })
 
+  const headingId = React.useId()
+
   return (
     <div className="p-4">
-      <Title3 text={copy.question}/>
+      <QuestionHeading id={headingId} text={copy.question} />
       {/* One group named after the question, so the arrow keys move between its choices; each
           choice's text is inside its label, so it names its radio button. */}
-      <div role="radiogroup" aria-label={copy.question}>
+      <div role="radiogroup" aria-labelledby={headingId}>
         <ul className="mt-4 space-y-1">
           {copy.choices.map((choice, index) => (
             <li key={index}>

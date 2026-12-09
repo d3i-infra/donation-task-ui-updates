@@ -1,9 +1,9 @@
 import React from 'react'
 import {
   ReactFactoryContext,
-  Title3,
 } from "@eyra/feldspar"
 import { resolveText } from '../../locale/text'
+import { QuestionHeading } from './question_heading'
 import { PropsUIQuestionOpen } from './types'
 
 interface parentSetter {
@@ -33,11 +33,14 @@ export const OpenQuestion = (props: Props): React.JSX.Element => {
       setParentState()
   })
 
+  const headingId = React.useId()
+
   return (
     <div className="p-4">
-      <Title3 text={copy.question} />
+      <QuestionHeading id={headingId} text={copy.question} />
       <input
         type="text"
+        aria-labelledby={headingId}
         value={userAnswer}
         onChange={handleInputChange}
         className="w-full px-4 py-2 text-gray-700 bg-gray-100 border border-gray-300 rounded-md resize-none h-16"

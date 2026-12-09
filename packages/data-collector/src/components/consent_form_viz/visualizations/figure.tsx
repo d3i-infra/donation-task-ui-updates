@@ -19,7 +19,7 @@ import { Loader } from './ui/loader'
 import { resolveFlatText } from '../../../locale/text'
 import { useHelp } from '../help_overlay'
 import { OVERLAY_STACK, OVERLAY_CONTENT } from '../overlay_panel'
-import { HelpTitle } from '../help_title'
+import { HeadingLevel, HelpTitle } from '../help_title'
 import { defaultFigureHelp } from '../help_texts'
 
 const doubleTypes = ['wordcloud']
@@ -45,9 +45,11 @@ export interface FigureProps extends FilterProps {
   tableInput: Table
   visualizationInput: any
   locale: string
+  // The level of the figure's title: one below its data's title.
+  headingLevel?: HeadingLevel
 }
 
-export const Figure = ({ tableInput, visualizationInput, locale, ...filter }: FigureProps): ReactElement => {
+export const Figure = ({ tableInput, visualizationInput, locale, headingLevel = 3, ...filter }: FigureProps): ReactElement => {
   const visualizationValidator = useMemo(
     () => zVisualizationType.safeParse(withValidFilterSettings(visualizationInput)),
     [visualizationInput]
@@ -60,13 +62,14 @@ export const Figure = ({ tableInput, visualizationInput, locale, ...filter }: Fi
 
   const visualization = visualizationValidator.data
   // Tiles describe the whole table: no frame, no filter (ADR-0058).
-  if (visualization.type === 'tiles') return <TilesFigure table={tableInput} visualization={visualization} locale={locale} />
+  if (visualization.type === 'tiles') return <TilesFigure table={tableInput} visualization={visualization} locale={locale} headingLevel={headingLevel} />
 
   return (
     <FigureComponent
       table={tableInput}
       visualization={visualization}
       locale={locale}
+      headingLevel={headingLevel}
       {...filter}
     />
   )
@@ -93,12 +96,14 @@ export interface ValidatedFigureProps extends FilterProps {
   table: Table
   visualization: Exclude<z.infer<typeof zVisualizationType>, TilesVisualization>
   locale: string
+  headingLevel?: HeadingLevel
 }
 
 export const FigureComponent = ({
   table,
   visualization,
   locale,
+  headingLevel = 3,
   filteredTable,
   selected,
   selectedValues,
@@ -204,7 +209,7 @@ export const FigureComponent = ({
     <div className={`${OVERLAY_STACK} max-w overflow-hidden  bg-grey6 rounded-md border-[0.2rem] border-grey4 max-sm:rounded-none! max-sm:border-x-0! max-sm:border-b-0!`}>
       <div className={OVERLAY_CONTENT} inert={help.open}>
         <div className='flex justify-between'>
-          <HelpTitle title={title} button={help.button} className='font-bold p-3' />
+          <HelpTitle title={title} level={headingLevel} button={help.button} className='font-bold p-3' />
           <button
             type='button'
             onClick={toggleDouble}

@@ -3,6 +3,7 @@ import { BodyLarge, BodySmall, ReactFactoryContext } from '@eyra/feldspar'
 import TextBundle from '@eyra/feldspar'
 import { resolveText } from '../../locale/text'
 import { ActionButton } from '../ui/buttons'
+import { useDocumentLang } from '../../locale/document_lang'
 
 // Feldspar's PropsUIPromptFileInput, as Python sends it.
 export interface PropsUIPromptFileInput {
@@ -23,6 +24,7 @@ export const FileInput = (props: Props): JSX.Element => {
   const [selectedFile, setSelectedFile] = useState<File>()
   const input = useRef<HTMLInputElement>(null)
   const { resolve, locale } = props
+  useDocumentLang(locale)
   const copy = {
     description: resolveText(props.description, locale),
     note: resolveText(note, locale),

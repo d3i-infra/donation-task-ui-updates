@@ -27,7 +27,8 @@ export const PagedReview = ({ tables, onGoTo, texts, locale }: Props): ReactElem
               className='flex flex-wrap items-center justify-between gap-3 p-3 md:p-4 border-[0.2rem] border-grey4 rounded-lg'
             >
               <div className='flex flex-col gap-1 min-w-0'>
-                <div className='text-title7 font-title7 text-grey1'>{table.title}</div>
+                {/* A heading under the review step's own, one per table. */}
+                <h3 className='text-title7 font-title7 text-grey1'>{table.title}</h3>
                 <div className='text-label font-body text-grey1'>
                   {texts.rowsShared}: {formatCount(table.body.rows.length, locale)}
                   {' · '}

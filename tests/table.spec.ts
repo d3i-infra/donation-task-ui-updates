@@ -38,7 +38,7 @@ test('on a narrow screen a cut-off row expands from a click, and from its button
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
   // The table scrolls sideways inside its box, which keyboard users can reach.
-  await expect(app.ui.getByRole('region', { name: 'Files in the zip' })).toHaveAttribute('tabindex', '0');
+  await expect(app.ui.getByRole('region', { name: 'Files in the zip, scrolls sideways' })).toHaveAttribute('tabindex', '0');
 
   // The row's tooltip says what a click does.
   const cell = app.ui.locator('[data-cell-text]', { hasText: 'hello_world.txt' }).first();

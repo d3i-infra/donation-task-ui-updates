@@ -61,6 +61,8 @@ interface Props {
   search: string
   handleDelete: (rowIds: string[]) => void
   handleRestore: (rowIds: string[]) => void
+  // The level of the open conversation's (hidden) heading: one below the data's title.
+  headingLevel?: number
 }
 
 const pillButton = 'group flex items-center text-xs font-bold rounded-full cursor-pointer'
@@ -180,7 +182,8 @@ type Screen =
   | { kind: 'sources', sources: SearchResultGroup[], parentLabel: string, citationNotice?: boolean }
   | { kind: 'details', data: unknown, parentLabel: string }
 
-export default function ChatConversation ({ conversations, totalConversations, filterActive, locale, search, handleDelete, handleRestore }: Props): JSX.Element {
+export default function ChatConversation ({ conversations, totalConversations, filterActive, locale, search, handleDelete, handleRestore, headingLevel = 3 }: Props): JSX.Element {
+  const ConversationHeading = `h${Math.min(headingLevel, 6)}` as 'h3'
   const [selectedKey, setSelectedKey] = useState<string | null>(conversations[0]?.key ?? null)
   // Below 1000px there's only one visible panel; this tracks whether it's
   // currently showing the conversation list or the message/sources/details
@@ -446,6 +449,9 @@ export default function ChatConversation ({ conversations, totalConversations, f
     // CitationPill can find this panel's bounds via closest() to keep its
     // tooltip positioned within it, rather than the viewport.
     <div ref={messagePanelRef} className='js-message-panel flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 flex flex-col gap-2'>
+      {/* The open conversation's title as a heading for screen readers, so its messages sit under
+          it; on screen the list shows which one is open. */}
+      {selectedConversation != null && <ConversationHeading className='sr-only'>{selectedConversation.title}</ConversationHeading>}
       {selectedConversation == null
         ? <div className='m-auto text-grey2'>{selectMsg}</div>
         : selectedConversation.messages.length === 0

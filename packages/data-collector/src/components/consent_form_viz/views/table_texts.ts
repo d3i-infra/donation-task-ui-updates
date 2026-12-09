@@ -51,6 +51,12 @@ const translations = {
     .add('de', 'Weniger anzeigen')
     .add('it', 'Mostra meno')
     .add('es', 'Mostrar menos'),
+  scrollsSideways: new TextBundle()
+    .add('en', 'scrolls sideways')
+    .add('nl', 'schuift opzij')
+    .add('de', 'seitlich scrollbar')
+    .add('it', 'scorre di lato')
+    .add('es', 'se desplaza de lado'),
   expandColumn: new TextBundle()
     .add('en', 'Show full row')
     .add('nl', 'Hele rij tonen')

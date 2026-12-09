@@ -11,6 +11,7 @@ import { addFiles } from "./select"
 import { resolvePlaceholder } from "./placeholder"
 import CloseSvg  from "./assets/close.svg"
 import { ActionButton } from "../ui/buttons"
+import { useDocumentLang } from "../../locale/document_lang"
 
 type Props = PropsUIPromptFileInputMultiple & ReactFactoryContext
 
@@ -21,6 +22,7 @@ export const FileInputMultiple = (props: Props): React.JSX.Element => {
   const input = React.useRef<HTMLInputElement>(null)
 
   const { resolve } = props
+  useDocumentLang(props.locale)
   const { description, note, placeholder, duplicatesNotice, extensions, selectButton, continueButton, removeLabel, chosenOne, chosenMany } = prepareCopy(props)
   const chosen = files.length === 0 ? '' : files.length === 1 ? chosenOne : chosenMany.replace('{n}', String(files.length))
 

@@ -22,8 +22,8 @@ async function openConsentPage (page: Page, app: App, width = 1280): Promise<str
   return errors
 }
 
-/** The "Notes" table's card, apart from the other tables of the same files. */
-const notes = (app: App) => app.ui.locator('div.rounded-lg').filter({ hasText: 'The text of each file' })
+/** The "Notes" table's card, apart from the other tables of the same files: its region. */
+const notes = (app: App) => app.ui.getByRole('region', { name: 'Notes', exact: true })
 const cards = (app: App) => notes(app).locator('li > button[aria-expanded]')
 
 test('on a wide screen, a card is one line with its date on the right, ten to a page', async ({ page, app }) => {
@@ -72,7 +72,7 @@ test('on a phone the cards are as in the table, the date under the title', async
 test('a table without phone_view stays a table on a phone', async ({ page, app }) => {
   await openConsentPage(page, app, 390)
   // "Files in the zip" sets no view at all: the table on every screen.
-  const files = app.ui.locator('div.rounded-lg').filter({ hasText: 'Files in the zip' })
+  const files = app.ui.getByRole('region', { name: 'Files in the zip', exact: true })
   await expect(files.locator('table')).toHaveCount(1)
 })
 

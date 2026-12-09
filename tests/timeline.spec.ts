@@ -23,7 +23,7 @@ async function openConsentPage (page: Page, app: App, width = 1280): Promise<str
 }
 
 /** The timeline table's card ("Files by date"), apart from the first table with the same files. */
-const timeline = (app: App) => app.ui.locator('div.rounded-lg').filter({ hasText: 'Files by date' })
+const timeline = (app: App) => app.ui.getByRole('region', { name: 'Files by date', exact: true })
 const pick = (app: App, name: string) => timeline(app).getByRole('button', { name, exact: true })
 /** The rows listed under the calendar, as their folded text. */
 const listed = (app: App) => timeline(app).locator('li > button[aria-expanded]')
