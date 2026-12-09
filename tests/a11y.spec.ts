@@ -47,17 +47,13 @@ async function tabTo(page: Page, app: App, name: string, maxTabs = 30): Promise<
 }
 
 test('keyboard only: a donation can be completed with Tab and Enter', async ({ page, app }) => {
-  // Expected to fail until the task is keyboard-operable: buttons are
-  // <div role="button"> without tabindex, so nothing is in the tab order.
-  // Playwright reports this test as failing once it starts passing — then
-  // drop this line.
-  test.fail(true, 'known gap: buttons and file picker are not keyboard-operable yet');
-
   await app.goto('/');
   await expect(app.ui.getByRole('heading', { name: 'Select your example file' })).toBeVisible({ timeout: BOOT_TIMEOUT });
 
-  await tabTo(page, app, 'Choose file');
+  // Wait for the file picker before reaching the button: Playwright starts catching pickers
+  // when asked, and that takes a moment a single keypress does not leave.
   const fileChooserPromise = page.waitForEvent('filechooser');
+  await tabTo(page, app, 'Choose file');
   await page.keyboard.press('Enter');
   await (await fileChooserPromise).setFiles(path.join(__dirname, 'test.zip'));
 

@@ -371,8 +371,9 @@ test('the file picker and Continue work with the keyboard, and the chosen files 
   await expect(continueButton).toBeDisabled();
 
   const choose = app.ui.getByRole('button', { name: 'Choose file(s)' });
-  await choose.focus();
+  // Wait for the file picker first: Playwright needs a moment to start catching it.
   const fileChooserPromise = page.waitForEvent('filechooser');
+  await choose.focus();
   await page.keyboard.press('Enter');
   await (await fileChooserPromise).setFiles([
     path.join(__dirname, 'test-split-1.zip'),

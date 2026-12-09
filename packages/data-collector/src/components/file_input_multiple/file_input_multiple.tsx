@@ -10,6 +10,7 @@ import { PropsUIPromptFileInputMultiple, Translatable } from "./types.ts"
 import { addFiles } from "./select"
 import { resolvePlaceholder } from "./placeholder"
 import CloseSvg  from "./assets/close.svg"
+import { ActionButton } from "../ui/buttons"
 
 type Props = PropsUIPromptFileInputMultiple & ReactFactoryContext
 
@@ -75,9 +76,7 @@ export const FileInputMultiple = (props: Props): React.JSX.Element => {
               <div className='flex flex-row'>
                 {/* Native buttons rather than feldspar's PrimaryButton (a div without tabindex), so
                     Tab reaches them (ADR-0059); they look the same. */}
-                <button type='button' onClick={handleClick} className={`${buttonClass} bg-tertiary text-grey1`}>
-                  {selectButton}
-                </button>
+                <ActionButton label={selectButton} onClick={handleClick} color='bg-tertiary text-grey1' />
               </div>
             </div>
           </div>
@@ -118,24 +117,13 @@ export const FileInputMultiple = (props: Props): React.JSX.Element => {
           <div className='mt-8' />
           <div className='flex flex-row gap-4'>
             {/* Disabled until a file is chosen; busy while the files are read. */}
-            <button
-              type='button'
-              onClick={handleConfirm}
-              disabled={files[0] === undefined || waiting}
-              aria-busy={waiting}
-              className={`${buttonClass} bg-primary text-white disabled:opacity-30 disabled:cursor-default disabled:active:shadow-none`}
-            >
-              {continueButton}
-            </button>
+            <ActionButton label={continueButton} onClick={handleConfirm} disabled={files[0] === undefined} busy={waiting} />
           </div>
         </div>
       </div>
     </>
   )
 }
-
-// The look of feldspar's PrimaryButton.
-const buttonClass = 'leading-none font-button text-button rounded px-4 pt-[15px] pb-[15px] cursor-pointer active:shadow-top4px'
 
 interface Copy {
   description: string

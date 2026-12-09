@@ -16,7 +16,8 @@ export const ErrorPage = (props: Props): ReactElement => {
   const { title, text } = prepareCopy(props)
 
   return (
-    <div>
+    // Announced as soon as it appears (WCAG 4.1.3): this page replaces the task after an error.
+    <div role='alert'>
       <Title1 text={title} />
       <BodyLarge text={text} />
       <BodyLarge text={message} />
@@ -38,7 +39,7 @@ function prepareCopy ({ locale }: Props): Copy {
 
 const title = new TextBundle()
   .add('en', 'Error, not your fault!')
-  .add('nl', 'Foutje, niet jouw schuld!')
+  .add('nl', 'Er ging iets mis, niet door u!')
   .add('de', 'Fehler, nicht Ihre Schuld!')
   .add('it', 'Errore, non è colpa sua!')
   .add('es', '¡Error, no es culpa suya!')

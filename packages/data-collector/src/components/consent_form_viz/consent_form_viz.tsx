@@ -1,8 +1,8 @@
 import {
-  DonateButtons,
   BodyLarge,
   ReactFactoryContext,
 } from "@eyra/feldspar"
+import { DonateButtons } from "./donate_buttons"
 import TextBundle from "@eyra/feldspar"
 import { resolveText } from "../../locale/text"
 import {

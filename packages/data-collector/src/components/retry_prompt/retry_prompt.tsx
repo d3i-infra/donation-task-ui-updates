@@ -1,8 +1,8 @@
 import {
   BodyLarge,
   ReactFactoryContext,
-  PrimaryButton,
 } from "@eyra/feldspar"
+import { ActionButton } from "../ui/buttons"
 import { resolveText } from "../../locale/text"
 import { PropsUIPromptRetry } from "./types"
 
@@ -20,9 +20,12 @@ export const RetryPrompt = (props: Props): JSX.Element => {
 
   return (
     <>
-      <BodyLarge text={text} margin='mb-4' />
+      {/* Announced as soon as it appears: the file could not be used. */}
+      <div role='alert'>
+        <BodyLarge text={text} margin='mb-4' />
+      </div>
       <div className='flex flex-row gap-4'>
-        <PrimaryButton label={ok} onClick={handleOk} color='text-grey1 bg-tertiary' />
+        <ActionButton label={ok} onClick={handleOk} color='text-grey1 bg-tertiary' />
       </div>
     </>
   )
