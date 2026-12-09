@@ -50,7 +50,7 @@ export const TableItems = ({ table, searchedTable, part, handleUndo, locale }: P
       {deleted > 0 && (
         <div className='flex items-center gap-2'>
           {deletedLabel}
-          <button type='button' onClick={handleUndo} className='flex items-center gap-1 text-primary cursor-pointer hover:underline'>
+          <button type='button' data-undo onClick={handleUndo} className='flex items-center gap-1 text-primary cursor-pointer hover:underline'>
             <img src={UndoSvg} className='w-5 h-5' alt='' />
             {text.undo}
           </button>

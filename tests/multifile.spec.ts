@@ -363,3 +363,24 @@ test('combined size over the limit shows the safety error page', async ({ page, 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('the file picker and Continue work with the keyboard, and the chosen files are announced', async ({ page, app }) => {
+  await app.goto('/');
+  await expect(app.ui.getByRole('heading', { name: 'Select your e2etest_multifile file' })).toBeVisible({ timeout: 90000 });
+  const continueButton = app.ui.getByRole('button', { name: 'Continue' });
+  await expect(continueButton).toBeDisabled();
+
+  const choose = app.ui.getByRole('button', { name: 'Choose file(s)' });
+  await choose.focus();
+  const fileChooserPromise = page.waitForEvent('filechooser');
+  await page.keyboard.press('Enter');
+  await (await fileChooserPromise).setFiles([
+    path.join(__dirname, 'test-split-1.zip'),
+    path.join(__dirname, 'test-split-2.zip'),
+  ]);
+  await expect(app.ui.getByRole('status').filter({ hasText: '2 files chosen' })).toHaveCount(1);
+  await expect(continueButton).toBeEnabled();
+  await continueButton.focus();
+  await page.keyboard.press('Enter');
+  await expect(app.ui.getByRole('heading', { name: 'Your e2etest_multifile data' })).toBeVisible({ timeout: 60000 });
+});

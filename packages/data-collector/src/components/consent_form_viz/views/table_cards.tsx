@@ -5,6 +5,7 @@ import { PropsUITableRow } from '../types'
 import { CellDisplay } from '../cell_display'
 import { searchTerms } from '../search_rows'
 import { decodeHtmlEntities } from '../visualizations/visualizationDataFunctions/util'
+import { NewTabNote } from '../new_tab_note'
 
 interface Props {
   rows: PropsUITableRow[]
@@ -93,6 +94,7 @@ export function TableCards ({
                   type='button'
                   aria-label={`${text.deleteRow}: ${shown(titleColumn)}`}
                   title={text.deleteRow}
+                  data-row-action
                   onClick={() => onDelete(row.id)}
                   className='absolute top-1 right-1 flex items-center justify-center w-9 h-9 rounded cursor-pointer hover:bg-deletelight'
                 >
@@ -208,7 +210,7 @@ function CardValue ({ cell, shown, column, lines, searchWords, onShowFull, text 
       <div ref={ref} data-cell-text className={`whitespace-pre-line [overflow-wrap:anywhere] ${VALUE_CLAMP[lines]}`}>
         {/^https?:\/\//.test(cell)
           // The link goes where the export meant: "&amp;" in an HTML export's URL is "&".
-          ? <a href={decodeHtmlEntities(cell)} className='text-primary break-all' target='_blank' rel='noopener noreferrer'>{highlighted}</a>
+          ? <a href={decodeHtmlEntities(cell)} className='text-primary break-all' target='_blank' rel='noopener noreferrer'>{highlighted}<NewTabNote /></a>
           : highlighted}
       </div>
       {clamped && <ReadMore column={column} onShowFull={onShowFull} text={text} />}

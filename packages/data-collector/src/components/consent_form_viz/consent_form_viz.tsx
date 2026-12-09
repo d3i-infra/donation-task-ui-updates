@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState, ReactElement } from "react"
 import _ from "lodash"
 import { parseTables } from "./parse_table"
 import { Explainer } from "./explainer"
+import { LocaleContext } from "./locale_context"
 import { consentLayouts, devLayoutOverride, isSmallScreen } from "./layouts"
 import { pickLayoutName } from "./layouts/layout_names"
 import { serializedTable } from "./serialized_table"
@@ -81,7 +82,7 @@ export const ConsentFormViz = (props: Props): ReactElement => {
   }
 
   return (
-    <>
+    <LocaleContext.Provider value={locale}>
       <div className="max-w-3xl">
         {description.split("\n").map((line, index) => (
           <BodyLarge key={"description" + String(index)} text={line} />
@@ -104,7 +105,7 @@ export const ConsentFormViz = (props: Props): ReactElement => {
           />
         }
       />
-    </>
+    </LocaleContext.Provider>
   )
 }
 

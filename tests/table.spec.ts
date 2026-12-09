@@ -122,3 +122,19 @@ test('a header cut off by its column shows its full text as a tooltip', async ({
   await openConsentPage(page, app, 1280);
   await expect(app.ui.locator('thead th[title]')).toHaveCount(0);
 });
+
+test('deleting by keyboard says so and keeps focus: on Undo when no row is left, then on the row again', async ({ page, app }) => {
+  await openConsentPage(page, app, 1280);
+  // The table is named after its title, for screen readers (aria-label).
+  await expect(app.ui.getByRole('table', { name: 'Files in the zip' })).toBeVisible();
+  const bin = app.ui.getByRole('button', { name: /^Delete row/ }).first();
+  await bin.focus();
+  await page.keyboard.press('Enter');
+  await expect(app.ui.getByRole('status').filter({ hasText: 'Row deleted.' })).toHaveCount(1);
+  // The only row is gone, so focus goes to Undo rather than to the start of the page.
+  await expect(app.ui.getByRole('button', { name: 'Undo' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(app.ui.getByRole('status').filter({ hasText: 'Restored.' })).toHaveCount(1);
+  // Undo is gone with nothing left to undo; focus is back on the row's delete button.
+  await expect(app.ui.getByRole('button', { name: /^Delete row/ }).first()).toBeFocused();
+});

@@ -41,6 +41,7 @@ import EntitySvg from '../../assets/images/entity.svg'
 import ProductSvg from '../../assets/images/product.svg'
 import InspectSvg from '../../assets/images/gear.svg'
 import HelpSvg from '../../assets/images/help.svg'
+import { NewTabNote } from '../../new_tab_note'
 
 // This file renders ChatGPT export conversations end to end: the
 // conversation/message list UI, ChatGPT's private-use-area reference-marker
@@ -415,6 +416,7 @@ export default function ChatConversation ({ conversations, totalConversations, f
               </button>
               <button
                 type='button'
+                data-row-action
                 onClick={(event) => { event.stopPropagation(); deleteConversation(conv) }}
                 className={`relative shrink-0 w-7 h-7 justify-center ${removePill}`}
                 title={deletedMsg}
@@ -583,6 +585,7 @@ export default function ChatConversation ({ conversations, totalConversations, f
                     {!isRemoved ? (
                       <button
                         type='button'
+                        data-row-action
                         onClick={() => removeMessage(ids)}
                         className={`${removePill} w-6 h-6 justify-center`}
                         title={removeMsg}
@@ -593,6 +596,7 @@ export default function ChatConversation ({ conversations, totalConversations, f
                     ) : (
                       <button
                         type='button'
+                        data-row-action
                         onClick={() => handleRestore(ids)}
                         className={`${restorePill} w-6 h-6 justify-center`}
                         title={restoreMsg}
@@ -1107,7 +1111,7 @@ function renderReference (segment: ReferenceSegment, labels: Labels, query: stri
             className='text-primary hover:underline'
           >
             {segment.text}
-          </a>
+          <NewTabNote /></a>
           )
         : (
           <span>{segment.text}</span>
@@ -1123,7 +1127,7 @@ function renderReference (segment: ReferenceSegment, labels: Labels, query: stri
             className='text-primary hover:underline'
           >
             {segment.text}
-          </a>
+          <NewTabNote /></a>
           )
         : (
           <span>{segment.text}</span>
@@ -1285,7 +1289,7 @@ function renderCitationEntry (entry: CitationWebpage, key: string | number) {
                 intrinsic (unwrapped) width - without it, break-words has
                 nothing to wrap against and the row just overflows instead. */}
             <span className='min-w-0 break-words'>{entry.attribution ?? entry.title ?? entry.url}</span>
-          </a>
+          <NewTabNote /></a>
           )
         : (
           <span className='font-semibold'>{entry.attribution ?? entry.title}</span>
@@ -1608,7 +1612,7 @@ function CitationPill ({ source, query }: { source: CitationSource, query: strin
             </span>
           )}
         </span>
-      </a>
+      <NewTabNote /></a>
 
       {tooltipPortal}
     </span>
@@ -1751,7 +1755,7 @@ function NewsCarousel ({ segment, locale, query }: { segment: NavListSegment, lo
             <span key={i} role='listitem' className={carouselItem}>
               <a href={article.url} target='_blank' rel='noopener noreferrer' className={`${cardClass} hover:border-primary`}>
                 {content}
-              </a>
+              <NewTabNote /></a>
             </span>
             )
           : (
@@ -1854,7 +1858,7 @@ function SourcesScreen ({ sources, citationNotice = false, locale, searchQuery =
     </li>
   )
   const title = (text: string, url: string | undefined): JSX.Element => url != null
-    ? <a href={url} target='_blank' rel='noopener noreferrer' className='text-primary hover:underline font-semibold'>{highlight(text)}</a>
+    ? <a href={url} target='_blank' rel='noopener noreferrer' className='text-primary hover:underline font-semibold'>{highlight(text)}<NewTabNote /></a>
     : <span className='font-semibold'>{highlight(text)}</span>
 
   const webList = (
@@ -1866,7 +1870,7 @@ function SourcesScreen ({ sources, citationNotice = false, locale, searchQuery =
           {entry.attribution != null && entry.attribution !== '' && (
             <div className='text-xs mt-0.5'>
               {entry.url != null
-                ? <a href={entry.url} target='_blank' rel='noopener noreferrer' className='text-grey1 hover:underline'>{highlight(entry.attribution)}</a>
+                ? <a href={entry.url} target='_blank' rel='noopener noreferrer' className='text-grey1 hover:underline'>{highlight(entry.attribution)}<NewTabNote /></a>
                 : <span className='text-grey1'>{highlight(entry.attribution)}</span>}
             </div>
           )}

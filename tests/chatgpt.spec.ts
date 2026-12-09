@@ -144,3 +144,9 @@ for (const { width, step } of [{ width: 1280, step: 'chatgpt-explorer' }, { widt
     await expectA11yBaseline(page, step, testInfo)
   })
 }
+
+test('links that open a new tab say so to screen readers', async ({ page, app }) => {
+  await openConsentPage(page, app)
+  await openConversation(app, 'Weekend in Utrecht')
+  await expect(app.ui.getByRole('link', { name: /Canal festival moves indoors.*\(opens in a new tab\)$/ })).toBeVisible()
+})

@@ -1,7 +1,2 @@
 {
-  "src/components/questionnaire/multiple_choice_question.tsx": {
-    "jsx-a11y-x/label-has-associated-control": {
-      "count": 1
-    }
-  }
 }

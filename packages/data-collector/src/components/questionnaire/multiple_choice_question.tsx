@@ -38,23 +38,27 @@ export const MultipleChoiceQuestion = (props: Props): React.JSX.Element => {
   return (
     <div className="p-4">
       <Title3 text={copy.question}/>
-      <ul className="mt-4 space-y-1">
-        {copy.choices.map((choice, index) => (
-          <li key={index}>
-            <label className="inline-flex items-center">
-              <input
-                type="radio"
-                name={`${index}-${id}`}
-                value={choice}
-                checked={checkedArray.at(index)}
-                onChange={() => handleChoiceSelect(choice, index)}
-                className="mr-1 form-radio"
-              />
-            </label>
-            {choice}
-          </li>
-        ))}
-      </ul>
+      {/* One group named after the question, so the arrow keys move between its choices; each
+          choice's text is inside its label, so it names its radio button. */}
+      <div role="radiogroup" aria-label={copy.question}>
+        <ul className="mt-4 space-y-1">
+          {copy.choices.map((choice, index) => (
+            <li key={index}>
+              <label className="inline-flex items-center">
+                <input
+                  type="radio"
+                  name={`choice-${id}`}
+                  value={choice}
+                  checked={checkedArray.at(index)}
+                  onChange={() => handleChoiceSelect(choice, index)}
+                  className="mr-1 form-radio"
+                />
+                {choice}
+              </label>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 

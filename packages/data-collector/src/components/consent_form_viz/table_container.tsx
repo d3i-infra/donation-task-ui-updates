@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useState, useEffect, ReactElement } from "react"
+import { useCallback, useId, useMemo, useRef, useState, useEffect, ReactElement } from "react"
 import { restoreRows } from "./deleted_rows"
 import TextBundle from "@eyra/feldspar"
 import { resolveAll } from "../../locale/text"
@@ -110,6 +110,30 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
     setChips((current) => current.filter((c) => !(c.figure === figure && c.value === value)))
   }, [])
 
+  // Keyboard focus after a deletion, a restore or an undo (WCAG 2.4.3): the button that was
+  // used may be gone with its row. Every view marks its per-row delete and restore buttons with
+  // data-row-action and its Undo with data-undo. Focus goes to the row action now at the same
+  // place (the next row's bin, or a restored message's bin), else to Undo; after an undo it stays
+  // on Undo, else goes to the first row action. A status line says what happened.
+  const viewRef = useRef<HTMLDivElement>(null)
+  const pendingFocus = useRef<{ index?: number } | null>(null)
+  const [announcement, setAnnouncement] = useState({ text: "", count: 0 })
+  const announce = useCallback((message: string) => {
+    // The count makes a repeated message differ, so it is read out again.
+    setAnnouncement((current) => ({ text: message, count: current.count + 1 }))
+  }, [])
+  useEffect(() => {
+    const pending = pendingFocus.current
+    if (pending === null) return
+    pendingFocus.current = null
+    const actions = rowActions(viewRef.current)
+    const undo = viewRef.current?.querySelector<HTMLElement>("[data-undo]") ?? undefined
+    const target = pending.index !== undefined
+      ? actions[Math.min(pending.index, actions.length - 1)] ?? undo
+      : undo ?? actions[0]
+    target?.focus()
+  }, [table])
+
   const handleDelete = useCallback(
     (rowIds?: string[]) => {
       if (rowIds == null) {
@@ -130,23 +154,29 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
         }
         const deletedRows = [...table.deletedRows, rowIds]
         const newTable = deleteTableRows(table, deletedRows)
+        pendingFocus.current = focusedRowAction(viewRef.current)
+        announce(rowIds.length === 1 ? text.rowDeleted : text.rowsDeleted.replace("{n}", rowIds.length.toLocaleString(locale)))
         updateTable(id, newTable)
       }
     },
-    [id, table, searchedTable, updateTable]
+    [id, table, searchedTable, updateTable, announce, text, locale]
   )
 
   const handleUndo = useCallback(() => {
     const deletedRows = table.deletedRows.slice(0, -1)
     const newTable = deleteTableRows(table, deletedRows)
+    pendingFocus.current = {}
+    announce(text.restored)
     updateTable(id, newTable)
-  }, [id, table, updateTable])
+  }, [id, table, updateTable, announce, text])
 
   // Brings back single rows from any deletion, not only the last (deleted_rows.ts).
   const handleRestore = useCallback((rowIds: string[]) => {
     const newTable = deleteTableRows(table, restoreRows(table.deletedRows, rowIds))
+    pendingFocus.current = focusedRowAction(viewRef.current)
+    announce(text.restored)
     updateTable(id, newTable)
-  }, [id, table, updateTable])
+  }, [id, table, updateTable, announce, text])
 
   // The table's view: how its donated rows are presented (ADR-0050), on a phone its own when
   // the config gives one.
@@ -214,7 +244,10 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
               </div>
             ) : null}
             <div key="Table" className="w-full">
-              <div className="">
+              <p className="sr-only" role="status" aria-live="polite">
+                {announcement.text}{announcement.count % 2 === 1 ? "\u00A0" : ""}
+              </p>
+              <div ref={viewRef}>
                 <View
                   table={searchedTable}
                   fullTable={table}
@@ -260,6 +293,18 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
   )
 }
 
+// The per-row delete and restore buttons a view marks with data-row-action, in page order.
+function rowActions(root: HTMLElement | null): HTMLElement[] {
+  return Array.from(root?.querySelectorAll<HTMLElement>("[data-row-action]") ?? [])
+}
+
+// Where the focused row action sits among them, to put focus back there after the update; {}
+// when focus is elsewhere (as on "Delete all shown"), which sends it to Undo.
+function focusedRowAction(root: HTMLElement | null): { index?: number } {
+  const index = rowActions(root).findIndex((el) => el.contains(document.activeElement))
+  return index >= 0 ? { index } : {}
+}
+
 // The values picked in one figure, in the order picked.
 function chipValues(chips: readonly FilterChip[], figure: number): string[] {
   return chips.filter((chip) => chip.figure === figure).map((chip) => chip.value)
@@ -294,4 +339,22 @@ const translations = {
     .add("de", "Suchen")
     .add("it", "Cerca")
     .add("es", "Buscar"),
+  rowDeleted: new TextBundle()
+    .add("en", "Row deleted.")
+    .add("nl", "Rij verwijderd.")
+    .add("de", "Zeile gelöscht.")
+    .add("it", "Riga eliminata.")
+    .add("es", "Fila eliminada."),
+  rowsDeleted: new TextBundle()
+    .add("en", "{n} rows deleted.")
+    .add("nl", "{n} rijen verwijderd.")
+    .add("de", "{n} Zeilen gelöscht.")
+    .add("it", "{n} righe eliminate.")
+    .add("es", "{n} filas eliminadas."),
+  restored: new TextBundle()
+    .add("en", "Restored.")
+    .add("nl", "Hersteld.")
+    .add("de", "Wiederhergestellt.")
+    .add("it", "Ripristinato.")
+    .add("es", "Restaurado."),
 }

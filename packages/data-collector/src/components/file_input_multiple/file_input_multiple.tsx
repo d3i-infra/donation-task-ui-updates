@@ -1,7 +1,6 @@
 import * as React from 'react'
 import {
   ReactFactoryContext,
-  PrimaryButton,
   BodyLarge,
   BodySmall
 } from "@eyra/feldspar"
@@ -21,7 +20,8 @@ export const FileInputMultiple = (props: Props): React.JSX.Element => {
   const input = React.useRef<HTMLInputElement>(null)
 
   const { resolve } = props
-  const { description, note, placeholder, duplicatesNotice, extensions, selectButton, continueButton, removeLabel } = prepareCopy(props)
+  const { description, note, placeholder, duplicatesNotice, extensions, selectButton, continueButton, removeLabel, chosenOne, chosenMany } = prepareCopy(props)
+  const chosen = files.length === 0 ? '' : files.length === 1 ? chosenOne : chosenMany.replace('{n}', String(files.length))
 
   function handleClick (): void {
     input.current?.click()
@@ -73,7 +73,11 @@ export const FileInputMultiple = (props: Props): React.JSX.Element => {
             <div className='grow' />
             <div className='flex-wrap'>
               <div className='flex flex-row'>
-                <PrimaryButton onClick={handleClick} label={selectButton} color='bg-tertiary text-grey1' />
+                {/* Native buttons rather than feldspar's PrimaryButton (a div without tabindex), so
+                    Tab reaches them (ADR-0059); they look the same. */}
+                <button type='button' onClick={handleClick} className={`${buttonClass} bg-tertiary text-grey1`}>
+                  {selectButton}
+                </button>
               </div>
             </div>
           </div>
@@ -106,18 +110,32 @@ export const FileInputMultiple = (props: Props): React.JSX.Element => {
             </div>
         ))}
         </div>
+        {/* Says how many files are chosen after each change. */}
+        <p className='sr-only' role='status' aria-live='polite'>{chosen}</p>
         <div className='mt-4' />
-        <div className={`${files[0] === undefined ? 'opacity-30' : 'opacity-100'}`}>
+        <div>
           <BodySmall text={note} margin='' />
           <div className='mt-8' />
           <div className='flex flex-row gap-4'>
-            <PrimaryButton label={continueButton} onClick={handleConfirm} enabled={files[0] !== undefined} spinning={waiting} />
+            {/* Disabled until a file is chosen; busy while the files are read. */}
+            <button
+              type='button'
+              onClick={handleConfirm}
+              disabled={files[0] === undefined || waiting}
+              aria-busy={waiting}
+              className={`${buttonClass} bg-primary text-white disabled:opacity-30 disabled:cursor-default disabled:active:shadow-none`}
+            >
+              {continueButton}
+            </button>
           </div>
         </div>
       </div>
     </>
   )
 }
+
+// The look of feldspar's PrimaryButton.
+const buttonClass = 'leading-none font-button text-button rounded px-4 pt-[15px] pb-[15px] cursor-pointer active:shadow-top4px'
 
 interface Copy {
   description: string
@@ -128,6 +146,8 @@ interface Copy {
   selectButton: string
   continueButton: string
   removeLabel: string
+  chosenOne: string
+  chosenMany: string
 }
 
 function prepareCopy ({ description, extensions, example, locale }: Props): Copy {
@@ -139,7 +159,9 @@ function prepareCopy ({ description, extensions, example, locale }: Props): Copy
     extensions: extensions,
     selectButton: resolveText(selectButtonLabel(), locale),
     continueButton: resolveText(continueButtonLabel(), locale),
-    removeLabel: resolveText(removeFileLabel(), locale)
+    removeLabel: resolveText(removeFileLabel(), locale),
+    chosenOne: resolveText(chosenOneText(), locale),
+    chosenMany: resolveText(chosenManyText(), locale)
   }
 }
 
@@ -186,4 +208,22 @@ const duplicatesNoticeText = (): Translatable => {
     .add('nl', 'Al toegevoegd: {names}')
     .add('it', 'Già aggiunto: {names}')
     .add('es', 'Ya añadido: {names}')
+}
+
+const chosenOneText = (): Translatable => {
+  return new TextBundle()
+    .add('en', '1 file chosen')
+    .add('de', '1 Datei ausgewählt')
+    .add('nl', '1 bestand gekozen')
+    .add('it', '1 file scelto')
+    .add('es', '1 archivo elegido')
+}
+
+const chosenManyText = (): Translatable => {
+  return new TextBundle()
+    .add('en', '{n} files chosen')
+    .add('de', '{n} Dateien ausgewählt')
+    .add('nl', '{n} bestanden gekozen')
+    .add('it', '{n} file scelti')
+    .add('es', '{n} archivos elegidos')
 }

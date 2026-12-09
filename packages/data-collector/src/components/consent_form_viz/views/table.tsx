@@ -25,6 +25,7 @@ import { TableCards } from './table_cards'
 import { getTranslations } from './table_texts'
 import { summaryColumns } from './card_summary'
 import { PHONE_QUERY, useMediaQuery } from '../use_media_query'
+import { NewTabNote } from '../new_tab_note'
 
 export interface Props {
   /** The rows to show: the table after the search and the figures' filter chips. */
@@ -294,6 +295,8 @@ export const Table = ({
                 >
                   <table
                     ref={tableRef}
+                    // Named after its title for screen readers, without repeating the text.
+                    aria-label={table.title}
                     className='table-fixed font-table-row'
                     // Widths are only known once the box has been measured; until
                     // then the browser divides the space evenly.
@@ -470,6 +473,7 @@ function Row ({
               type='button'
               aria-label={`${text.deleteRow}: ${displays[0] ?? item.cells[0] ?? ''}`}
               title={text.deleteRow}
+              data-row-action
               onClick={onDelete}
               className='flex items-center justify-center w-7 h-7 rounded cursor-pointer hover:bg-deletelight'
             >
@@ -557,7 +561,7 @@ function Cell ({
         >
           {isUrl
             // The link goes where the export meant: "&amp;" in an HTML export's URL is "&".
-            ? <a href={decodeHtmlEntities(cell)} className='text-primary' target='_blank' rel='noopener noreferrer'>{highlighted}</a>
+            ? <a href={decodeHtmlEntities(cell)} className='text-primary' target='_blank' rel='noopener noreferrer'>{highlighted}<NewTabNote /></a>
             : highlighted}
         </div>
         {expanded && clamped && (

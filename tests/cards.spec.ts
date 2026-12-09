@@ -75,3 +75,12 @@ test('a table without phone_view stays a table on a phone', async ({ page, app }
   const files = app.ui.locator('div.rounded-lg').filter({ hasText: 'Files in the zip' })
   await expect(files.locator('table')).toHaveCount(1)
 })
+
+test('deleting a card by keyboard moves focus to the next card\'s delete button', async ({ page, app }) => {
+  await openConsentPage(page, app)
+  const bins = notes(app).getByRole('button', { name: /^Delete row/ })
+  const second = await bins.nth(1).getAttribute('aria-label')
+  await bins.first().focus()
+  await page.keyboard.press('Enter')
+  await expect(notes(app).getByRole('button', { name: second ?? '' })).toBeFocused()
+})
