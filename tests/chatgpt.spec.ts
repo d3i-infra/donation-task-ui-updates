@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect, type App } from './support/app'
+import { expectA11yBaseline } from './support/axe'
 import * as path from 'path'
 
 /**
@@ -132,3 +133,14 @@ test('on a phone the list and the open conversation take turns', async ({ page, 
   await expect(list(app)).toHaveCount(15)
   expect(errors).toEqual([])
 })
+
+for (const { width, step } of [{ width: 1280, step: 'chatgpt-explorer' }, { width: 390, step: 'chatgpt-explorer-phone' }]) {
+  test(`axe: ${step}`, async ({ page, app, embedded }, testInfo) => {
+    test.skip(!embedded, 'axe scans run in the embedded project (see tests/support/axe.ts)')
+    await openConsentPage(page, app, width)
+    // A conversation with a map, news and product cards, entity chips and sources.
+    await openConversation(app, width < 640 ? 'Open conversation: Weekend in Utrecht' : 'Weekend in Utrecht')
+    await expect(app.ui.getByText('Plan a rainy Saturday in Utrecht')).toBeVisible()
+    await expectA11yBaseline(page, step, testInfo)
+  })
+}

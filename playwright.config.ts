@@ -19,7 +19,7 @@ const platformIgnore: string[] =
     ? []
     : process.env.VITE_PLATFORM === 'chatgpt'
     ? []
-    : ['**/error-flow.spec.ts', '**/multifile.spec.ts', '**/layouts.spec.ts', '**/figures.spec.ts', '**/timeline.spec.ts', '**/cards.spec.ts', '**/chatgpt.spec.ts', '**/a11y-error-flow.spec.ts'];
+    : ['**/error-flow.spec.ts', '**/multifile.spec.ts', '**/layouts.spec.ts', '**/figures.spec.ts', '**/timeline.spec.ts', '**/cards.spec.ts', '**/chatgpt.spec.ts', '**/a11y-error-flow.spec.ts', '**/a11y-views.spec.ts'];
 
 export default defineConfig<{ embedded: boolean }>({
   testDir: './tests',
