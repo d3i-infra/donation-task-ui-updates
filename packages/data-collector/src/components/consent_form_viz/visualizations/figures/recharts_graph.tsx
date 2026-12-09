@@ -1,5 +1,6 @@
 import { ReactElement, useMemo } from 'react'
 import { resolveFlatText } from '../../../../locale/text'
+import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../use_media_query'
 import { AxisSettings, TickerFormat, ChartVisualizationData, SELECTED_SUFFIX } from '../types'
 
 import {
@@ -41,6 +42,8 @@ const PICKED_COLOR = '#FFCF60'
 const margin = { top: 5, right: 5, left: 5, bottom: 15 }
 
 export default function RechartsGraph ({ visualizationData, locale, selectedValues = [], onPick, selectionMsg = '' }: Props): ReactElement | null {
+  // Recharts animates in JavaScript, which the stylesheet's reduced-motion rule does not reach.
+  const animate = !useMediaQuery(REDUCED_MOTION_QUERY)
   const xLabel = resolveFlatText(visualizationData.xLabel ?? visualizationData.xKey, locale)
   const tickFormatter = getTickFormatter(Object.values(visualizationData.yKeys))
   const highlighted = visualizationData.highlighted === true
@@ -184,7 +187,7 @@ export default function RechartsGraph ({ visualizationData, locale, selectedValu
         {yKeys.map((yKey: AxisSettings, i: number) => {
           const { color, dash } = getLineStyle(i)
           return (
-            <Line
+            <Line isAnimationActive={animate}
               key={yKey.id}
               yAxisId='left'
               type='monotone'
@@ -201,7 +204,7 @@ export default function RechartsGraph ({ visualizationData, locale, selectedValu
         {highlighted && yKeys.map((yKey: AxisSettings, i: number) => {
           const { dash } = getLineStyle(i)
           return (
-            <Line
+            <Line isAnimationActive={animate}
               key={yKey.id + SELECTED_SUFFIX}
               yAxisId='left'
               type='monotone'
@@ -233,14 +236,14 @@ export default function RechartsGraph ({ visualizationData, locale, selectedValu
         {yKeys.map((yKey: AxisSettings, i: number) => {
           const { color } = getLineStyle(i)
           return (
-            <Bar key={yKey.id} yAxisId='left' dataKey={yKey.id} name={getYLabel(yKey)} fill={color} fillOpacity={highlighted ? BACKGROUND_OPACITY : 1}>
+            <Bar isAnimationActive={animate} key={yKey.id} yAxisId='left' dataKey={yKey.id} name={getYLabel(yKey)} fill={color} fillOpacity={highlighted ? BACKGROUND_OPACITY : 1}>
               {barCells(color)}
             </Bar>
           )
         })}
         {highlighted && yKeys.map((yKey: AxisSettings) => {
           return (
-            <Bar
+            <Bar isAnimationActive={animate}
               key={yKey.id + SELECTED_SUFFIX}
               xAxisId='selected'
               yAxisId='left'
@@ -265,7 +268,7 @@ export default function RechartsGraph ({ visualizationData, locale, selectedValu
         {yKeys.map((yKey: AxisSettings, i: number) => {
           const { color } = getLineStyle(i)
           return (
-            <Area
+            <Area isAnimationActive={animate}
               key={yKey.id}
               yAxisId='left'
               dataKey={yKey.id}
@@ -280,7 +283,7 @@ export default function RechartsGraph ({ visualizationData, locale, selectedValu
         })}
         {highlighted && yKeys.map((yKey: AxisSettings) => {
           return (
-            <Area
+            <Area isAnimationActive={animate}
               key={yKey.id + SELECTED_SUFFIX}
               yAxisId='left'
               dataKey={yKey.id + SELECTED_SUFFIX}
@@ -308,7 +311,7 @@ export default function RechartsGraph ({ visualizationData, locale, selectedValu
 }
 
 function getLineStyle (index: number): { color: string, dash: string } {
-  const COLORS = ['#4272EF', '#FF5E5E', '#FFCF60', '#1E3FCC', '#CC3F3F', '#CC9F3F']
+  const COLORS = ['#3560D2', '#FF5E5E', '#FFCF60', '#1E3FCC', '#CC3F3F', '#CC9F3F']
   const DASHES = ['1', '5 5', '10 10', '5 5 10 10']
 
   const cell = index % (COLORS.length * DASHES.length)

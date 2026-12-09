@@ -369,8 +369,8 @@ function HeaderCell ({ name, cellClass }: { name: string, cellClass: string }): 
 
   return (
     <th scope='col' title={cut ? name : undefined}>
-      {/* Important: feldspar's styles.css, which loads after ours, gives
-          .font-table-row a weight of 400 that would override font-bold. */}
+      {/* Important from when feldspar's styles.css, which gives .font-table-row a weight of
+          400, loaded after ours; it now loads first (ADR-0059). */}
       <div className={`text-left ${cellClass} font-bold!`}>
         <div ref={textRef} className='min-w-0 truncate'>{name}</div>
       </div>
@@ -564,9 +564,9 @@ function Cell ({
           // Inline after the cut-off text: laid over the end of the last line,
           // in the row's colour, with its own ellipsis in front. In a column
           // too narrow for that it goes on its own line under the text.
-          // Narrow-first, with arbitrary properties: feldspar's styles.css loads
-          // after ours, and its plain .absolute/.hidden would override a
-          // variant of the same utility.
+          // Narrow-first, with arbitrary properties, from when feldspar's
+          // styles.css loaded after ours and its plain .absolute/.hidden
+          // overrode a variant; it now loads first (ADR-0059).
           <button
             type='button'
             aria-label={`${text.readMore}: ${column}`}

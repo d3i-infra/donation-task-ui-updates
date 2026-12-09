@@ -26,6 +26,7 @@ The participant flow targets WCAG 2.2 AA inside the host's iframe. Fixes go in `
 
 - A gap in a data-collector component is fixed there, measured by the lint rules (ADR-0045), the component axe tests and the embedded axe scans (ADR-0044).
 - A gap in a feldspar component stays visible in the baselines (the root `eslint-suppressions.json`, the axe baselines) and in the accessibility plan; don't patch `packages/feldspar/` for it.
+- The theme is ours and reaches every component: `index.tsx` loads feldspar's `styles.css` before our `index.css`, so where both define a class, ours wins. The palette (`tailwind.config.js`), font sizes in rem, the focus ring and the reduced-motion rule (`index.css`) are set there once, for feldspar's components too; that is a theme, not a patch, so it stays within this record.
 - Where data-collector renders the same thing with its own component (as the consent page does for tables, buttons and checkboxes), make that one accessible; don't wrap or restyle a feldspar component from outside to hide its gap.
 - Host gaps (no iframe `title`, scrolling to the top on a page change, frame policies) stay `host` entries in the axe baselines and go on the host's list; the task does not imitate the host to cover them.
 - Assume the iframe: the host sizes the frame from our `resize` message and owns the scroll position; a cross-origin frame may not get focus moves, so a page or step change is also announced in a live region, not by focus alone.

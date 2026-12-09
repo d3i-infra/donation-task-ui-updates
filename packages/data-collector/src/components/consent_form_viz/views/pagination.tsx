@@ -12,9 +12,11 @@ export interface Props {
 export const Pagination = ({ page, setPage, nPages, locale }: Props): ReactElement => {
   const text = useMemo(() => resolveAll(translations, locale), [locale])
 
+  // Each button is at least 24 by 24 px (WCAG 2.5.8), the icon centred in it.
   function activeButton (active: boolean): string {
-    if (active) return 'text-primary cursor-pointer'
-    return 'text-grey3 hover:cursor-default'
+    const box = 'min-w-6 min-h-6 flex items-center justify-center'
+    if (active) return `${box} text-primary cursor-pointer`
+    return `${box} text-grey3 hover:cursor-default`
   }
 
   const count = (n: number): string => n.toLocaleString(locale, { useGrouping: true })

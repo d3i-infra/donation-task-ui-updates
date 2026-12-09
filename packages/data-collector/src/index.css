@@ -17,3 +17,29 @@ body {
     padding: 8px 12px;
   }
 }
+
+/* One focus ring for every control, ours and feldspar's (ADR-0059): unlayered, so it also wins
+   over a utility such as feldspar's `focus:outline-none`. Primary blue, 3:1 or more on every
+   background used. Inside a box that scrolls, the ring is drawn inside the control, where the
+   box's edge cannot cut it off. */
+:focus-visible {
+  outline: 2px solid #3560d2;
+  outline-offset: 2px;
+}
+:is(.overflow-auto, .overflow-x-auto, .overflow-y-auto) :focus-visible {
+  outline-offset: -2px;
+}
+
+/* Less motion when the participant's system asks for it (WCAG 2.3.3): transitions and
+   animations end at once. The spinner keeps turning, as the only sign that work goes on.
+   Charts animate in JavaScript and check the same setting (recharts_graph.tsx). */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin, .animate-spinner),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

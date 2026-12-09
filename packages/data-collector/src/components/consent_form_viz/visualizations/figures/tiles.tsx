@@ -1,5 +1,6 @@
 import { KeyboardEvent, lazy, ReactElement, Suspense, useId, useMemo, useState } from 'react'
-import { Table, Tile, TILE_COLORS, TileColor, TileValue, TilesVisualization } from '../types'
+import { Table, Tile, TILE_COLORS, TileValue, TilesVisualization } from '../types'
+import { PALETTE } from './palette'
 import { useTilesData } from '../visualizationDataFunctions/useVisualizationData'
 import { formatTileValue } from '../visualizationDataFunctions/util'
 import { resolveFlatText } from '../../../../locale/text'
@@ -7,20 +8,6 @@ import { resolveFlatText } from '../../../../locale/text'
 // The whole Lucide set by name, loaded the first time a tile shows an icon.
 const LucideByName = lazy(async () => await import('../../icons/lucide_by_name'))
 
-// The tiles' colours: a pale background, and an accent for the icon and the open explanation's
-// border. Every accent has at least 4.5:1 against white (the icon's circle), the text on every
-// background (grey1) far more.
-const PALETTE: Record<TileColor, { background: string, accent: string }> = {
-  blue: { background: '#E3EAFD', accent: '#3561D6' },
-  orange: { background: '#FFEFDC', accent: '#A65A00' },
-  green: { background: '#E6F7DA', accent: '#3A7D1E' },
-  purple: { background: '#EEE7FB', accent: '#7046C2' },
-  teal: { background: '#DCF3F1', accent: '#0E7A72' },
-  pink: { background: '#FCE6EF', accent: '#BE3471' },
-  yellow: { background: '#FFF4CC', accent: '#8A6800' },
-  coral: { background: '#FFE7E1', accent: '#C2412A' },
-  slate: { background: '#E7ECF2', accent: '#4B5D74' },
-}
 
 interface Props {
   // The table's rows left after deletions: tiles do not follow the search or the chips.
@@ -101,8 +88,7 @@ function TileCard ({ tile, values, color, locale, texts }: {
       style={{ background: open ? 'white' : color.background, borderColor: open ? color.accent : 'transparent' }}
     >
       <div className={`[grid-area:1/1] flex items-center gap-4 ${open ? 'invisible' : ''}`}>
-        {/* The icon is left out on a phone (important: feldspar's styles load after ours, see
-            table_container.tsx). */}
+        {/* The icon is left out on a phone. */}
         {tile.icon !== undefined && (
           <div className='max-sm:hidden! shrink-0 w-14 h-14 rounded-full bg-white flex items-center justify-center'>
             <Suspense fallback={null}>
@@ -111,13 +97,13 @@ function TileCard ({ tile, values, color, locale, texts }: {
           </div>
         )}
         <div className={`min-w-0 flex flex-col ${help !== undefined ? 'sm:pr-10' : ''}`}>
-          <h4 id={titleId} className={`text-[15px] sm:text-[17px] font-bold leading-snug text-grey1 break-words ${help !== undefined ? 'max-sm:pr-6' : ''}`}>{title}</h4>
-          <p className='text-2xl sm:text-3xl font-black leading-tight text-grey1 break-words'>{value}</p>
+          <h4 id={titleId} className={`text-[0.9375rem] sm:text-[1.0625rem] font-semibold leading-snug text-[#333] break-words ${help !== undefined ? 'max-sm:pr-6' : ''}`}>{title}</h4>
+          <p className='text-2xl sm:text-3xl font-bold leading-tight text-grey1 break-words'>{value}</p>
           {detail !== undefined && <p className='text-xs sm:text-sm text-grey1'>{detail}</p>}
         </div>
       </div>
       {help !== undefined && open && (
-        <div id={helpId} className='[grid-area:1/1] self-start text-xs sm:text-[13px] leading-relaxed text-grey1 pr-6 sm:pr-10'>
+        <div id={helpId} className='[grid-area:1/1] self-start text-xs sm:text-[0.8125rem] leading-relaxed text-grey1 pr-6 sm:pr-10'>
           <p className='font-bold'>{texts.howCounted}</p>
           <p>{help}</p>
         </div>
@@ -128,7 +114,7 @@ function TileCard ({ tile, values, color, locale, texts }: {
           aria-expanded={open}
           aria-controls={open ? helpId : undefined}
           aria-label={open ? texts.close : `${texts.about}: ${title}`}
-          // 24 px on a phone, as an override (important: feldspar's styles load after ours).
+          // 24 px on a phone.
           className='absolute top-2 right-2 z-10 w-10 h-10 text-lg max-sm:top-1.5! max-sm:right-1.5! max-sm:w-6! max-sm:h-6! max-sm:text-sm! rounded-full bg-white text-grey1 font-extrabold leading-none cursor-pointer'
           style={open ? { boxShadow: `inset 0 0 0 2px ${color.accent}` } : undefined}
         >

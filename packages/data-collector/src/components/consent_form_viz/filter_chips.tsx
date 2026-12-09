@@ -85,8 +85,8 @@ export const FilterChips = ({
       {/* Announced after every change of a filter, typed or picked. */}
       <p className='sr-only' role='status' aria-live='polite'>{status}</p>
       {figures.length > 0 && (
-        // Written desktop-first with max-md: variants: feldspar's styles.css loads after ours,
-        // so its plain utilities would override an md: variant of the same property.
+        // Written desktop-first with max-md: variants, from when feldspar's styles.css loaded
+        // after ours and overrode an md: variant; it now loads first (ADR-0059).
         <div className='flex items-start gap-2 max-md:flex-col'>
           {/* From tablet width up the pills share one line, each sized to its content; when the
               line is full they shrink in proportion (a long pill most), their content wrapping

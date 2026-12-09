@@ -1,7 +1,5 @@
 {
-  "app": [
-    "color-contrast"
-  ],
+  "app": [],
   "host": [
     "frame-title"
   ]

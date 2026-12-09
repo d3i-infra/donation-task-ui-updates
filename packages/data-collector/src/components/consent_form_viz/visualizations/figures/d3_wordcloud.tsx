@@ -2,6 +2,7 @@ import { ReactElement, useEffect, useLayoutEffect, useMemo, useRef } from "react
 import cloud from "d3-cloud"
 import { cloudWords } from "./cloud_words"
 import { TextVisualizationData } from "../types"
+import { ACCENTS } from "./palette"
 
 type Word = { text: string; value: number }
 
@@ -21,14 +22,15 @@ interface Props {
   filterActive?: boolean
 }
 
-const COLORS = ["#444", "#1E3FCC", "#4272EF", "#CC9F3F", "#FFCF60"] as const
+// Without a filter the words take the tiles' accents in turn (palette.ts), each 4.5:1 or more.
+const COLORS = ACCENTS
 
 // While a filter is active the cloud has at most three colours, from the app's palette
 // (tailwind.config.js): picked here (tertiary yellow, like the filter chips; also underlined, so
 // a pick never rests on colour alone), in the filtered rows (primary), and in none of them
 // (grey3: display "highlight" only; a "filtered" cloud draws only words from the filtered rows).
 const PICKED_COLOR = "#FFCF60"
-const IN_SELECTION_COLOR = "#4272EF"
+const IN_SELECTION_COLOR = "#3560D2"
 const OUT_OF_SELECTION_COLOR = "#CCCCCC"
 const FONT_FAMILY = "Finador-Bold"
 const FONT_SIZES: [number, number] = [20, 50]

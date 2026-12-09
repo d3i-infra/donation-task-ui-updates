@@ -160,9 +160,8 @@ export default function Calendar ({ visualizationData, locale, selectedValues = 
 
       {unit === 'month' && (
         // A row of twelve months per year; on a phone the year sits above its row and the months
-        // are headed by their initial. (The two header spans carry no other display class:
-        // feldspar's styles.css loads after ours and its plain utilities would win over a
-        // responsive hidden.)
+        // are headed by their initial. (The two header spans carry no other display class, from
+        // when feldspar's styles.css loaded after ours and won over a responsive hidden.)
         <div className='flex-1 flex flex-col gap-1'>
           <div className='flex items-end gap-2' aria-hidden='true'>
             <span className='w-12 shrink-0 max-sm:hidden' />
@@ -212,8 +211,8 @@ export default function Calendar ({ visualizationData, locale, selectedValues = 
         // The 24 hours of each day as four rows of six, one per part of the day (night, morning,
         // afternoon, evening), labelled where there is room. A cell reads as the clock times it
         // covers ("14:00–15:00"); on a phone, where that does not fit, its start ("14:00"). (The
-        // two spans carry no other display class: feldspar's styles.css loads after ours and its
-        // plain utilities would win over a responsive hidden.)
+        // two spans carry no other display class, from when feldspar's styles.css loaded after
+        // ours and won over a responsive hidden.)
         <div className='flex-1 flex flex-col gap-3'>
           {days.map((p) => (
             <div key={`${p.year}-${p.month}-${p.day}`} className='flex-1 flex flex-col'>

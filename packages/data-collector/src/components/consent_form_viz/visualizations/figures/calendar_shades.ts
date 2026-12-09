@@ -5,7 +5,7 @@
 export const SHADES: Array<[string, string]> = [
   ['bg-[#E3EAFD]', 'text-grey1'],
   ['bg-[#B3C6F8]', 'text-grey1'],
-  ['bg-[#4272EF]', 'text-white'],
+  ['bg-[#3560D2]', 'text-white'],
   ['bg-[#1E3FCC]', 'text-white']
 ]
 

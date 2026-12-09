@@ -155,7 +155,7 @@ const BASE_STACK: Screen[] = [{ kind: 'messages' }]
 // messages dark (white text, 5:1), the assistant's pale (black text). Important, to win over
 // the balloon's own background and text colour.
 const HIT_CLASS = {
-  user: 'bg-[#4272ef]! text-white! outline-offset-2 outline-2 outline-[#efa243]! py-1.6!',
+  user: 'bg-[#3560D2]! text-white! outline-offset-2 outline-2 outline-[#efa243]! py-1.6!',
   other: 'text-black! outline-offset-2 outline-2 outline-[#efa243]! py-1.6!',
 } as const
 
@@ -1083,8 +1083,9 @@ function renderReference (segment: ReferenceSegment, labels: Labels, query: stri
           ? 'inline-block align-baseline max-w-full px-0.5'
           : 'inline-block align-middle max-w-full px-0.5'
       return (
-        // min-w-0: a fieldset otherwise can't shrink below its content.
-        <fieldset className={`${layout} min-w-0 pb-0.5 rounded border border-dashed border-warning bg-warninglight`}>
+        // min-w-0: a fieldset otherwise can't shrink below its content. pt-1 keeps a pill's 24 px
+        // target clear of the label's (WCAG 2.5.8).
+        <fieldset className={`${layout} min-w-0 pt-1 pb-0.5 rounded border border-dashed border-warning bg-warninglight`}>
           <legend className='ml-0.5 px-0.5'>
             <BorderLabel label={hiddenLabel} explanation={hiddenTitle} />
           </legend>
@@ -1148,10 +1149,13 @@ function renderReference (segment: ReferenceSegment, labels: Labels, query: stri
             type='button'
             onClick={() => onShowRaw(segment.sources, label, true)}
             title={answerSourcesTitle}
-            className='inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-grey4 text-primary font-semibold cursor-pointer hover:bg-primary hover:text-white group'
+            // A 24 px target (WCAG 2.5.8) around the smaller pill; the negative margin keeps the line height.
+            className='inline-flex items-center justify-center min-w-6 min-h-6 -my-[3px] cursor-pointer group'
           >
-            <img alt='' src={LinkSvg} className='w-3 h-3 pr-0.5 group-hover:brightness-0 group-hover:invert' />
-            <span className='ml-0.5 text-[0.60rem]'>{label}</span>
+            <span className='inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-grey4 text-primary font-semibold group-hover:bg-primary group-hover:text-white'>
+              <img alt='' src={LinkSvg} className='w-3 h-3 pr-0.5 group-hover:brightness-0 group-hover:invert' />
+              <span className='ml-0.5 text-[0.60rem]'>{label}</span>
+            </span>
           </button>
         </span>
       )
@@ -1477,7 +1481,7 @@ function BorderLabel ({ label, explanation, colorClass = 'text-warningdark' }: {
         type='button'
         aria-expanded={open}
         onClick={open ? closeTooltip : openTooltip}
-        className={`flex items-center gap-0.5 text-xs ${colorClass} cursor-pointer hover:text-primary`}
+        className={`flex items-center gap-0.5 min-h-6 text-xs ${colorClass} cursor-pointer hover:text-primary`}
       >
         {label}
         <img src={HelpSvg} alt='' className='w-3.5 h-3.5' />
@@ -1593,14 +1597,17 @@ function CitationPill ({ source, query }: { source: CitationSource, query: strin
             openTooltip()
           }
         }}
-        className={`inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-grey4 text-primary font-semibold hover:bg-primary hover:text-white no-underline group ${matchesQuery(source, query) ? matchedRef : ''}`}
+        // A 24 px target (WCAG 2.5.8) around the smaller pill; the negative margin keeps the line height.
+        className='inline-flex items-center justify-center min-w-6 min-h-6 -my-[3px] no-underline group'
       >
-        <img alt='' src={LinkSvg} className='w-3 h-3 pr-0.5 group-hover:brightness-0 group-hover:invert' />
-        {source.attribution != null && (
-          <span className='ml-0.5 text-[0.60rem]'>
-            {source.attribution}{extraCount > 0 ? ` +${extraCount}` : ''}
-          </span>
-        )}
+        <span className={`inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-grey4 text-primary font-semibold group-hover:bg-primary group-hover:text-white ${matchesQuery(source, query) ? matchedRef : ''}`}>
+          <img alt='' src={LinkSvg} className='w-3 h-3 pr-0.5 group-hover:brightness-0 group-hover:invert' />
+          {source.attribution != null && (
+            <span className='ml-0.5 text-[0.60rem]'>
+              {source.attribution}{extraCount > 0 ? ` +${extraCount}` : ''}
+            </span>
+          )}
+        </span>
       </a>
 
       {tooltipPortal}
@@ -1683,7 +1690,8 @@ function CardCarousel ({ label, previousLabel, nextLabel, children }: { label?: 
   const scrollRow = (direction: 1 | -1): void => {
     const row = rowRef.current
     if (row == null) return
-    row.scrollBy({ left: direction * row.clientWidth * 0.8, behavior: 'smooth' })
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    row.scrollBy({ left: direction * row.clientWidth * 0.8, behavior: smooth ? 'smooth' : 'auto' })
   }
 
   const arrowButton = 'absolute top-1/2 -translate-y-1/2 z-10 flex items-center justify-center w-8 h-8 rounded-full bg-white border border-grey3 shadow-md cursor-pointer hover:bg-grey5'

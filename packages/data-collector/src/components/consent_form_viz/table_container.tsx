@@ -164,8 +164,8 @@ export const TableContainer = ({ id, table, updateTable, locale }: TableContaine
   return (
     // On a phone the table's card runs to the screen edges (out of the page's 12px gutter,
     // index.css), without side borders or rounding, so the table and figures get the width.
-    // Marked important: feldspar's styles.css loads after ours and its plain utilities would
-    // win over a responsive variant.
+    // Marked important from when feldspar's styles.css loaded after ours; it now loads first
+    // (ADR-0059), so the marks are no longer needed.
     <div key={table.id} className="w-full overflow-hidden border-[0.2rem] border-grey4 rounded-lg max-sm:-mx-3 max-sm:w-[calc(100%+1.5rem)]! max-sm:rounded-none! max-sm:border-x-0!">
       {/* The help covers the table part only (title, search, table); the figures
           below have their own help. */}

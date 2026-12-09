@@ -64,7 +64,7 @@ test('picks in one figure widen the selection, the typed search narrows it', asy
   // A search alone colours the cloud too: words in the shown rows blue, the rest grey.
   await search.fill('json');
   await expect.poll(() => shownFiles(page, app)).toEqual(['gamma.json', 'delta.json']);
-  await expect(word(page, app, 'gamma.json')).toHaveCSS('fill', 'rgb(66, 114, 239)');
+  await expect(word(page, app, 'gamma.json')).toHaveCSS('fill', 'rgb(53, 96, 210)');
   await expect(word(page, app, 'alpha.txt')).toHaveCSS('fill', 'rgb(204, 204, 204)');
   await search.fill('');
 
