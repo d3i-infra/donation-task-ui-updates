@@ -74,5 +74,19 @@ const translations = {
     .add('nl', 'Klik om de volledige tekst te lezen')
     .add('de', 'Klicken, um den ganzen Text zu lesen')
     .add('it', 'Clicchi per leggere il testo completo')
-    .add('es', 'Haga clic para leer el texto completo')
+    .add('es', 'Haga clic para leer el texto completo'),
+  /** The table's name after its title: the rows left by deletions, search and filters. */
+  oneRow: new TextBundle()
+    .add('en', '1 row')
+    .add('nl', '1 rij')
+    .add('de', '1 Zeile')
+    .add('it', '1 riga')
+    .add('es', '1 fila'),
+  /** {n}: the rows left by deletions, search and filters. */
+  nRows: new TextBundle()
+    .add('en', '{n} rows')
+    .add('nl', '{n} rijen')
+    .add('de', '{n} Zeilen')
+    .add('it', '{n} righe')
+    .add('es', '{n} filas')
 }

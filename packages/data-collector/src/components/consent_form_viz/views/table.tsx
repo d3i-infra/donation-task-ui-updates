@@ -299,8 +299,9 @@ export const Table = ({
                 >
                   <table
                     ref={tableRef}
-                    // Named after its title for screen readers, without repeating the text.
-                    aria-label={table.title}
+                    // Named after its title and the rows it holds, for screen readers (the
+                    // count under the table is far below it when the table is long).
+                    aria-label={`${table.title}, ${table.body.rows.length === 1 ? text.oneRow : text.nRows.replace('{n}', table.body.rows.length.toLocaleString(locale))}`}
                     className='table-fixed font-table-row'
                     // Widths are only known once the box has been measured; until
                     // then the browser divides the space evenly.

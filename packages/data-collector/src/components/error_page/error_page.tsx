@@ -1,4 +1,4 @@
-import { ReactElement } from "react"
+import { ReactElement, useEffect, useRef } from "react"
 import {
   Title1,
   BodyLarge,
@@ -16,10 +16,18 @@ export const ErrorPage = (props: Props): ReactElement => {
   const { message } = props
   useDocumentLang(props.locale)
   const { title, text } = prepareCopy(props)
+  const pageRef = useRef<HTMLDivElement>(null)
+
+  // Focus moves to the page, as on our confirm prompt: the element that had it is gone with the
+  // task, so a keyboard user starts here instead of at the top of the host's page.
+  useEffect(() => {
+    pageRef.current?.focus({ preventScroll: true })
+  }, [])
 
   return (
     // Announced as soon as it appears (WCAG 4.1.3): this page replaces the task after an error.
-    <div role='alert'>
+    // Focusable only from script (tabIndex -1), and drawn without a focus ring: it is text.
+    <div ref={pageRef} role='alert' tabIndex={-1} style={{ outline: 'none' }}>
       <Title1 text={title} />
       <BodyLarge text={text} />
       <BodyLarge text={message} />

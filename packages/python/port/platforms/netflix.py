@@ -456,13 +456,17 @@ class NetflixFlow(FlowBuilder):
             selected_user = users[0]
             return extraction(reader, selected_user)
         elif len(users) > 1:
-            title = Translatable({
-                "en": "Select your Netflix profile name",
-                "nl": "Kies jouw Netflix profielnaam",
+            header = Translatable({
+                "en": "Choose your Netflix profile",
+                "nl": "Kies uw Netflix-profiel",
+            })
+            question = Translatable({
+                "en": "Your file holds several profiles. Which one is yours?",
+                "nl": "Uw bestand bevat meerdere profielen. Welk profiel is van u?",
             })
             empty_text = Translatable({"en": "", "nl": ""})
-            radio_prompt = ph.generate_radio_prompt(title, empty_text, users)
-            selection = yield ph.render_page(empty_text, radio_prompt)
+            radio_prompt = ph.generate_radio_prompt(question, empty_text, users)
+            selection = yield ph.render_page(header, radio_prompt)
             selected_user = selection.value
             return extraction(reader, selected_user)
 

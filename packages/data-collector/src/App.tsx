@@ -5,7 +5,7 @@ import { ErrorPageFactory } from "./components/error_page/factory"
 import { QuestionnaireFactory } from "./components/questionnaire/factory"
 import { RetryPromptFactory } from "./components/retry_prompt/factory"
 import { UploadHelpFactory } from "./components/upload_help/factory"
-import { ConfirmFactory, FileInputFactory } from "./components/prompts/factories"
+import { ConfirmFactory, FileInputFactory, RadioInputFactory } from "./components/prompts/factories"
 import { normalizeLocale, DEFAULT_UI_LOCALE } from "./locale/policy"
 
 // DEV-gated query param: the Playwright e2e injection point. Production locale
@@ -38,6 +38,7 @@ function App() {
                 // tries after the ones listed here: native buttons the keyboard reaches (ADR-0059).
                 new FileInputFactory(),
                 new ConfirmFactory(),
+                new RadioInputFactory(),
             ],
           }),
         ]}
