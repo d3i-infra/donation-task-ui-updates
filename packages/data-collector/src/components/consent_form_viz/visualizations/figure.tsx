@@ -12,6 +12,7 @@ import Calendar from './figures/calendar'
 import { TilesFigure } from './figures/tiles'
 import { calendarLabel } from './visualizationDataFunctions/util'
 import { figureSummary } from './figure_summary'
+import { chartXLabeler } from './visualizationDataFunctions/util'
 import { cloudWords } from './figures/cloud_words'
 import { largerIcon, smallerIcon } from './zoom_icons'
 import { z } from 'zod'
@@ -187,7 +188,7 @@ export const FigureComponent = ({
     const add = onAdd
     const dateFormat = visualizationData != null && 'dateFormat' in visualizationData ? visualizationData.dateFormat : undefined
     computeSelectionRows(table, visualization, { value, dateFormat })
-      .then((rows) => add(title, value, visualization.type === 'calendar' ? calendarLabel(value, locale) : value, rows, display === 'filtered'))
+      .then((rows) => add(title, value, valueLabel(visualizationData, value, locale), rows, display === 'filtered'))
       .catch((error) => console.error(error))
   }
   const onPick = interactive ? pick : undefined
@@ -338,18 +339,33 @@ export const RenderVisualization = memo(
 
 interface PickableValue {
   value: string
+  // How it reads: a chart's date in the participant's language (util.ts).
+  label: string
   // What the figure shows for it: a bar's height, a word's weight.
   amount: number
 }
 
-function pickableValues (visualizationData: VisualizationData): PickableValue[] {
+function pickableValues (visualizationData: VisualizationData, locale: string): PickableValue[] {
   if (visualizationData.type === 'wordcloud') {
-    return cloudWords(visualizationData).map((word) => ({ value: word.text, amount: word.count }))
+    return cloudWords(visualizationData).map((word) => ({ value: word.text, label: word.text, amount: word.count }))
   }
   if (visualizationData.type === 'calendar') return []
   const chart = visualizationData
   const firstKey = Object.keys(chart.yKeys)[0]
-  return chart.data.map((d) => ({ value: String(d[chart.xKey]), amount: Number(d[firstKey] ?? 0) }))
+  const labelOf = chartXLabeler(chart, locale)
+  return chart.data.map((d) => {
+    const value = String(d[chart.xKey])
+    return { value, label: labelOf(value), amount: Number(d[firstKey] ?? 0) }
+  })
+}
+
+/** A picked value as its chip shows it: a calendar key "2021-03" reads "March 2021", a chart's
+ *  date as on its axis. */
+function valueLabel (visualizationData: VisualizationData | undefined, value: string, locale: string): string {
+  if (visualizationData === undefined) return value
+  if (visualizationData.type === 'calendar') return calendarLabel(value, locale)
+  if (visualizationData.type === 'wordcloud') return value
+  return chartXLabeler(visualizationData, locale)(value)
 }
 
 /**
@@ -370,7 +386,7 @@ function ValueList ({
 }): ReactElement {
   const [open, setOpen] = useState(false)
   const listId = useId()
-  const values = useMemo(() => (open ? pickableValues(visualizationData) : []), [open, visualizationData])
+  const values = useMemo(() => (open ? pickableValues(visualizationData, locale) : []), [open, visualizationData, locale])
 
   // Visually hidden until it has keyboard focus (or the list is open): mouse and touch users pick
   // in the figure itself, keyboard and screen-reader users reach the same picks here. It takes no
@@ -392,12 +408,12 @@ function ValueList ({
       </button>
       {open && (
         <ul id={listId} className='mt-2 flex flex-wrap gap-2 max-h-48 overflow-y-auto'>
-          {values.map(({ value, amount }) => {
+          {values.map(({ value, label, amount }) => {
             const pressed = selectedValues.includes(value)
             if (onPick == null) {
               return (
                 <li key={value} className='px-2 rounded border-2 border-grey4 bg-white text-label font-label text-grey1'>
-                  {value} <span className='font-normal'>({amount.toLocaleString(locale)})</span>
+                  {label} <span className='font-normal'>({amount.toLocaleString(locale)})</span>
                 </li>
               )
             }
@@ -411,7 +427,7 @@ function ValueList ({
                     pressed ? 'border-tertiary bg-tertiary text-grey1' : 'border-grey3 bg-white text-grey1 hover:border-primary'
                   }`}
                 >
-                  {value} <span className='font-normal'>({amount.toLocaleString(locale)})</span>
+                  {label} <span className='font-normal'>({amount.toLocaleString(locale)})</span>
                 </button>
               </li>
             )

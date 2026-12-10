@@ -3,6 +3,7 @@ import { resolveAll, resolveFlatText } from '../../../locale/text'
 import { VisualizationData } from './types'
 import { cloudWords } from './figures/cloud_words'
 import { calendarKey, calendarLabel } from './visualizationDataFunctions/util'
+import { chartValueFormatter, chartXLabeler } from './visualizationDataFunctions/util'
 
 /** How many of the table's rows the filters leave, while any filter is active. */
 export interface FilterCount {
@@ -48,7 +49,8 @@ export function figureSummary (data: VisualizationData, title: string, locale: s
     parts.push(`${t[data.type]}, ${title}.`)
     const points = data.data
     if (points.length > 0) {
-      const x = (i: number): string => String(points[i][data.xKey])
+      const labelOf = chartXLabeler(data, locale)
+      const x = (i: number): string => labelOf(String(points[i][data.xKey]))
       parts.push(t.range.replace('{n}', n(points.length)).replace('{first}', x(0)).replace('{last}', x(points.length - 1)) + '.')
       const series = Object.values(data.yKeys)
       for (const yKey of series) {
@@ -59,10 +61,10 @@ export function figureSummary (data: VisualizationData, title: string, locale: s
           if (value(i) > value(hi)) hi = i
           if (value(i) < value(lo)) lo = i
         }
-        const unit = yKey.tickerFormat === 'percent' ? '%' : ''
+        const v = chartValueFormatter(yKey.tickerFormat, locale)
         const extremes = t.extremes
-          .replace('{hx}', x(hi)).replace('{hv}', n(value(hi)) + unit)
-          .replace('{lx}', x(lo)).replace('{lv}', n(value(lo)) + unit)
+          .replace('{hx}', x(hi)).replace('{hv}', v(value(hi)))
+          .replace('{lx}', x(lo)).replace('{lv}', v(value(lo)))
         // Name the series only when there is more than one.
         parts.push((series.length > 1 ? `${resolveFlatText(yKey.label, locale)}: ` : '') + extremes + '.')
       }

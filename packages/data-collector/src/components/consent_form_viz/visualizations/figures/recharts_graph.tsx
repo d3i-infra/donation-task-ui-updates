@@ -2,6 +2,7 @@ import { ReactElement, useMemo } from 'react'
 import { resolveFlatText } from '../../../../locale/text'
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../use_media_query'
 import { AxisSettings, TickerFormat, ChartVisualizationData, SELECTED_SUFFIX } from '../types'
+import { chartValueFormatter, chartXLabeler } from '../visualizationDataFunctions/util'
 
 import {
   ResponsiveContainer,
@@ -45,7 +46,9 @@ export default function RechartsGraph ({ visualizationData, locale, selectedValu
   // Recharts animates in JavaScript, which the stylesheet's reduced-motion rule does not reach.
   const animate = !useMediaQuery(REDUCED_MOTION_QUERY)
   const xLabel = resolveFlatText(visualizationData.xLabel ?? visualizationData.xKey, locale)
-  const tickFormatter = getTickFormatter(Object.values(visualizationData.yKeys))
+  const tickFormatter = useMemo(() => getTickFormatter(Object.values(visualizationData.yKeys), locale), [visualizationData, locale])
+  // A date axis in the participant's language (util.ts); the values stay the keys.
+  const xLabelOf = useMemo(() => chartXLabeler(visualizationData, locale), [visualizationData, locale])
   const highlighted = visualizationData.highlighted === true
   // As wide as the longest tick label needs (about 7px a character at 12px, plus the tick),
   // instead of recharts' fixed 60px: on a phone that width goes to the plot.
@@ -54,7 +57,7 @@ export default function RechartsGraph ({ visualizationData, locale, selectedValu
     for (const d of visualizationData.data) {
       for (const key of Object.keys(visualizationData.yKeys)) max = Math.max(max, Math.abs(Number(d[key] ?? 0)))
     }
-    const label = (tickFormatter ?? String)(Math.ceil(max))
+    const label = tickFormatter(Math.ceil(max))
     return Math.max(28, 14 + 7 * String(label).length)
   }, [visualizationData, tickFormatter])
   const picked = new Set(selectedValues)
@@ -116,7 +119,7 @@ export default function RechartsGraph ({ visualizationData, locale, selectedValu
         // Dark text for every value: a filtered part's own colour is yellow, unreadable on white.
         itemStyle={{ color: '#222222' }}
         formatter={tickFormatter}
-        labelFormatter={(value: string) => `${xLabel}: ${value}`}
+        labelFormatter={(value: string) => `${xLabel}: ${xLabelOf(String(value))}`}
         contentStyle={{
           fontSize: '0.8rem',
           lineHeight: '0.8rem',
@@ -132,7 +135,7 @@ export default function RechartsGraph ({ visualizationData, locale, selectedValu
     if (!hasVisualizationData) return null
 
     return (
-      <XAxis dataKey={visualizationData.xKey} minTickGap={minTickGap} fontSize={12}>
+      <XAxis dataKey={visualizationData.xKey} minTickGap={minTickGap} fontSize={12} tickFormatter={(value: string | number) => xLabelOf(String(value))}>
         <Label className=' font-bold text-sm' value={xLabel} offset={-6} position='insideBottom' />
       </XAxis>
     )
@@ -321,7 +324,9 @@ function getLineStyle (index: number): { color: string, dash: string } {
   return { color: COLORS[row], dash: DASHES[column] }
 }
 
-function getTickFormatter (yKeys: AxisSettings[]): ((value: number) => string) | undefined {
+// The y values in the participant's language; one ticker format for the axis, "default" when
+// the series differ.
+function getTickFormatter (yKeys: AxisSettings[], locale: string): (value: number) => string {
   let tickerFormat: TickerFormat | undefined
 
   for (const yKey of yKeys) {
@@ -329,10 +334,5 @@ function getTickFormatter (yKeys: AxisSettings[]): ((value: number) => string) |
     if (tickerFormat !== yKey.tickerFormat) tickerFormat = 'default'
   }
 
-  return tickFormatter(tickerFormat ?? 'default')
-}
-
-function tickFormatter (type: TickerFormat): undefined | ((value: number) => string) {
-  if (type === 'percent') return (value: number) => `${value}%`
-  return undefined
+  return chartValueFormatter(tickerFormat ?? 'default', locale)
 }

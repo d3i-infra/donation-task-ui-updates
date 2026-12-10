@@ -1,4 +1,6 @@
-import { DateFormat, Table, TileDateFormat, TileValue } from "../types";
+import TextBundle from "@eyra/feldspar";
+import { resolveText } from "../../../../locale/text";
+import { ChartVisualizationData, DateFormat, Table, TickerFormat, TileDateFormat, TileValue } from "../types";
 import { Interpretation } from "./interpretTimestamp";
 
 export function formatDate(
@@ -473,3 +475,85 @@ export function clockLabel(ms: number, locale: string): string {
   }
   return formatter.format(new Date(ms));
 }
+
+/**
+ * How a chart's x values read, in the participant's language: "mrt 2024" for a month, "12 mrt
+ * 2024" for a day. The values themselves stay as the worker made them (it has no locale), since
+ * chips and the rows behind a pick are keyed on them (ADR-0048); only what is shown changes. A
+ * date axis' points carry their bucket's time in `__sortBy`, which is what is formatted. Other x
+ * values are shown as they are.
+ */
+export function chartXLabeler (data: ChartVisualizationData, locale: string): (value: string) => string {
+  const format = data.dateFormat
+  if (format === undefined || format === 'auto') return (value) => value
+  const formatMs = bucketFormatter(format, locale)
+  const labels = new Map<string, string>()
+  for (const d of data.data) {
+    const ms = d.__sortBy
+    if (typeof ms === 'number') labels.set(String(d[data.xKey]), formatMs(ms))
+  }
+  return (value) => labels.get(value) ?? value
+}
+
+// One formatter per chart, built before the loop over its points (ADR-0035). The times are
+// wall-clock milliseconds read as UTC, as formatDate above makes them.
+function bucketFormatter (format: Exclude<DateFormat, 'auto'>, locale: string): (ms: number) => string {
+  const utc = { timeZone: 'UTC' }
+  switch (format) {
+    case 'year': {
+      const f = new Intl.DateTimeFormat(locale, { ...utc, year: 'numeric' })
+      return (ms) => f.format(ms)
+    }
+    case 'quarter': {
+      const pattern = resolveText(quarterText, locale)
+      return (ms) => {
+        const d = new Date(ms)
+        return pattern.replace('{q}', String(Math.floor(d.getUTCMonth() / 3) + 1)).replace('{y}', String(d.getUTCFullYear()))
+      }
+    }
+    case 'month': {
+      const f = new Intl.DateTimeFormat(locale, { ...utc, year: 'numeric', month: 'short' })
+      return (ms) => f.format(ms)
+    }
+    case 'day': {
+      const f = new Intl.DateTimeFormat(locale, { ...utc, dateStyle: 'medium' })
+      return (ms) => f.format(ms)
+    }
+    case 'hour': {
+      const f = new Intl.DateTimeFormat(locale, { ...utc, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      return (ms) => f.format(ms)
+    }
+    case 'month_cycle': {
+      const f = new Intl.DateTimeFormat(locale, { ...utc, month: 'long' })
+      return (ms) => f.format(ms)
+    }
+    case 'weekday_cycle': {
+      const f = new Intl.DateTimeFormat(locale, { ...utc, weekday: 'long' })
+      return (ms) => f.format(ms)
+    }
+    case 'hour_cycle': {
+      // The 24-hour clock in every language, as the tiles and the calendar show hours.
+      const f = new Intl.DateTimeFormat(locale, { ...utc, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      return (ms) => f.format(ms)
+    }
+  }
+}
+
+/** A chart's value in the participant's language: "12.000" and "1.234,56" in Dutch; a share as
+ *  a percentage, "45 %" where the language spaces it. */
+export function chartValueFormatter (format: TickerFormat, locale: string): (value: number) => string {
+  if (format === 'percent') {
+    const f = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
+    return (value) => f.format(value / 100)
+  }
+  const f = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
+  return (value) => f.format(value)
+}
+
+// A quarter of a year. de/it/es are provisional, like the rest of those locales.
+const quarterText = new TextBundle()
+  .add('en', 'Q{q} {y}')
+  .add('nl', 'K{q} {y}')
+  .add('de', 'Q{q} {y}')
+  .add('it', 'T{q} {y}')
+  .add('es', 'T{q} {y}')
